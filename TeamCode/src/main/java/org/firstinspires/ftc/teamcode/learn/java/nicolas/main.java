@@ -16,6 +16,9 @@ public abstract class main extends OpMode {
     double forward, strafe, rotation;
     double powerIntake;
 
+    boolean boutonPlusPrecedent = false;   // pour un seul palier par appui
+    boolean boutonMoinsPrecedent = false;
+
     @Override
     public void init() {
         drive.init(hardwareMap);
@@ -41,6 +44,17 @@ public abstract class main extends OpMode {
         powerIntake = gamepad2.right_trigger - gamepad2.left_trigger;
         intake.drive(powerIntake, gamepad1.dpad_right);
 
+        // Puissance du shooter : triangle = +0.05, carré = -0.05 (un appui = un palier)
+        if (gamepad2.y && !boutonPlusPrecedent) {
+            shooter.augmenter();
+        }
+        if (gamepad2.x && !boutonMoinsPrecedent) {
+            shooter.diminuer();
+        }
+        boutonPlusPrecedent = gamepad2.y;
+        boutonMoinsPrecedent = gamepad2.x;
+
+        // Tir : bumper droit = tir, bumper gauche = marche arrière
         shooter.drive(gamepad2.right_bumper, gamepad2.left_bumper);
 
         // Joystick du copilote, avec une petite zone morte pour éviter les dérives
@@ -60,6 +74,7 @@ public abstract class main extends OpMode {
         telemetry.addData("Tourelle", controleCopilote ? "COPILOTE" : "AUTO (tag suivi)");
         telemetry.addData("Angle tourelle", turret.getAngle());
         telemetry.addData("Aligne", testLimeLight.isAligne());
+        telemetry.addData("Puissance shooter", shooter.getPuissance());
         telemetry.addData("RPM moteur 1", shooter.getRpm1());
         telemetry.addData("RPM moteur 2", shooter.getRpm2());
         telemetry.update();
