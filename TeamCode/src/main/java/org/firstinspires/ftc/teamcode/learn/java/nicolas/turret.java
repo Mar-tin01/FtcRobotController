@@ -10,7 +10,7 @@ public class turret {
 
     // Noms dans la config du robot
     static final String NOM_SERVO = "servoTourelle";
-    static final String NOM_ENCODEUR = "encodeurTourelle";
+    static final String NOM_ENCODEUR = "intake";
 
     // Conversion encodeur -> angle de la tourelle
     static final double TICKS_PAR_TOUR_ENCODEUR = 8192;  // REV Through Bore en quadrature (à vérifier)
