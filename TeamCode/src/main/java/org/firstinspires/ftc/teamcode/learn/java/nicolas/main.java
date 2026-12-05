@@ -12,6 +12,7 @@ public abstract class main extends OpMode {
     TestLimeLight testLimeLight = new TestLimeLight();
     TargetSelector targetSelector;
     turret turret = new turret();
+    convoyeur convoyeur = new convoyeur();
 
     double forward, strafe, rotation;
     double powerIntake;
@@ -27,6 +28,7 @@ public abstract class main extends OpMode {
         targetSelector = new TargetSelector(allianceRouge);
         testLimeLight.init(hardwareMap, targetSelector);
         turret.init(hardwareMap);
+        convoyeur.init(hardwareMap);
     }
 
     @Override
@@ -39,6 +41,8 @@ public abstract class main extends OpMode {
         strafe = gamepad1.right_stick_x;
         rotation = gamepad1.left_stick_x;
         drive.drive(forward, strafe, rotation);
+        // Convoyeur (pilote) : bumper droit = à fond, bumper gauche = sens inverse
+        convoyeur.drive(gamepad1.right_bumper, gamepad1.left_bumper);
 
         // --- Copilote (gamepad2) : intake, shooter, tourelle ---
         powerIntake = gamepad2.right_trigger - gamepad2.left_trigger;
