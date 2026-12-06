@@ -84,9 +84,14 @@ public final class Config {
     // false = puissance simple (si les encodeurs du shooter ne sont pas branchés)
     public static final boolean SHOOTER_MODE_RPM = true;
 
+    // Moteurs : REV HD Hex (UltraPlanetary REV-41-1600) : 6000 tr/min à vide, 28 ticks/tour.
+    // Les tr/min sont ceux du MOTEUR (la réduction ne change rien à la régulation).
+    // Si la consigne est plus haute que ce que le moteur peut faire, il tourne à fond
+    // et n'est jamais "prêt" : d'où un max sous les 6000.
+    public static final double SHOOTER_TICKS_PAR_TOUR = 28;
     public static final double SHOOTER_RPM       = 3000;  // [MENU] vitesse de tir
     public static final double SHOOTER_PAS_RPM   = 100;   // un appui Y/X copilote
-    public static final double SHOOTER_RPM_MAX   = 6000;
+    public static final double SHOOTER_RPM_MAX   = 5000;  // marge pour la régulation (batterie vers 11,5 V)
     public static final double SHOOTER_PUISSANCE = 1.0;   // [MENU] utilisé si SHOOTER_MODE_RPM = false
     public static final double SHOOTER_PAS_PUISSANCE = 0.05;
     public static final double SHOOTER_TOLERANCE = 0.05;  // 5 % autour de la cible = "prêt" (vibration manettes)
@@ -137,7 +142,7 @@ public final class Config {
     public static final double AUTO_ROTATION_MAX = 0.4;
     public static final double AUTO_ROTATION_MIN = 0.06;
     public static final double AUTO_PUISSANCE_MIN = 0.08; // vaincre les frottements près de la cible
-    public static final double AUTO_ACCELERATION = 1.5;   // puissance gagnée par seconde (anti-patinage)
+    public static final double AUTO_ACCELERATION = 3.0;   // puissance gagnée par seconde (0 -> pleine vitesse en 0,33 s)
     public static final double AUTO_TOLERANCE_MM = 15;
     public static final double AUTO_TOLERANCE_CAP = Math.toRadians(2);
 
@@ -150,4 +155,5 @@ public final class Config {
     public static final double CARRE_VITESSE = 0.6;           // puissance max en ligne droite
     public static final double CARRE_RAYON_PASSAGE_MM = 100;  // on vise le coin suivant à cette distance du coin
     public static final double CARRE_DEPASSEMENT_ARRIVEE_MM = 120; // on franchit la ligne de ça puis stop
+    public static final double CARRE_MARGE_MM = 30;           // (517 - 457) / 2 : écart max avant de sortir du couloir
 }
