@@ -60,7 +60,7 @@ public final class Config {
     // le robot se comporte pareil avec une batterie pleine ou fatiguée.
     public static final boolean COMPENSATION_BATTERIE = true;
     public static final double  TENSION_REFERENCE = 12.0;   // plus bas = robot plus bridé
-    public static final double  ALERTE_BATTERIE   = 12.5;   // en dessous à l'init : "change la batterie"
+    public static final double  ALERTE_BATTERIE   = 11.5;   // en dessous à l'init : "change la batterie"
 
     // ========================================================================
     //  BRIDAGES (0 à 1)  [MENU]
