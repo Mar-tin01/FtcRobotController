@@ -1,8 +1,8 @@
-package org.firstinspires.ftc.teamcode.Martin;
+package org.firstinspires.ftc.teamcode.robot;
 
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 
-@TeleOp(name = "Complet Bleu")
+@TeleOp(name = "Complet Bleu", group = "Match")
 public class TeleopBleu extends TeleopPrincipal {
 
     public TeleopBleu() {

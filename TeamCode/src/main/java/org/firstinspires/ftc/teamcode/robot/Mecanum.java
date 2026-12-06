@@ -1,11 +1,11 @@
-package org.firstinspires.ftc.teamcode.Martin;
+package org.firstinspires.ftc.teamcode.robot;
 
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 
-// Base mecanum (ancienne classe "mechanum").
+// Base mecanum.
 // Convention : forward > 0 = avant, strafe > 0 = droite, rotate > 0 = sens horaire.
 public class Mecanum {
 
@@ -16,31 +16,32 @@ public class Mecanum {
 
     private final Batterie batterie;
 
-    // Compensation batterie
-    public double vRef = 12.0;          // plus bas = robot plus bridé
-    public boolean compensation = true; // false = désactivée
-
-    // Limite globale de vitesse (mode précision)
+    // Limite de vitesse en plus du bridage (mode précision, autonome...)
     private double vitesseMax = 1.0;
 
     public Mecanum(HardwareMap hardwareMap, Batterie batterie) {
         this.batterie = batterie;
 
-        frontLeft = hardwareMap.get(DcMotorEx.class, "frontLeftMotor");
-        frontRight = hardwareMap.get(DcMotorEx.class, "frontRightMotor");
-        backLeft = hardwareMap.get(DcMotorEx.class, "backLeftMotor");
-        backRight = hardwareMap.get(DcMotorEx.class, "backRightMotor");
+        frontLeft = Materiel.moteur(hardwareMap, Config.MOTEUR_AVANT_GAUCHE);
+        frontRight = Materiel.moteur(hardwareMap, Config.MOTEUR_AVANT_DROIT);
+        backLeft = Materiel.moteur(hardwareMap, Config.MOTEUR_ARRIERE_GAUCHE);
+        backRight = Materiel.moteur(hardwareMap, Config.MOTEUR_ARRIERE_DROIT);
 
-        frontLeft.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        frontRight.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        backLeft.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-        backRight.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-
-        frontLeft.setDirection(DcMotor.Direction.REVERSE);
-        backLeft.setDirection(DcMotor.Direction.REVERSE);
+        preparer(frontLeft, Config.INVERSER_AVANT_GAUCHE);
+        preparer(frontRight, Config.INVERSER_AVANT_DROIT);
+        preparer(backLeft, Config.INVERSER_ARRIERE_GAUCHE);
+        preparer(backRight, Config.INVERSER_ARRIERE_DROIT);
     }
 
-    // 0..1 : plafond de puissance appliqué à tous les moteurs
+    // Toujours le même état au démarrage, quel que soit l'OpMode lancé avant
+    private static void preparer(DcMotorEx m, boolean inverser) {
+        m.setPower(0);
+        m.setDirection(inverser ? DcMotor.Direction.REVERSE : DcMotor.Direction.FORWARD);
+        m.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
+        m.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+    }
+
+    // 0..1 : plafond de puissance (multiplié par le bridage du menu)
     public void setVitesseMax(double vitesseMax) {
         this.vitesseMax = Math.max(0, Math.min(1, vitesseMax));
     }
@@ -52,32 +53,31 @@ public class Mecanum {
         double bl = forward - strafe + rotate;
         double br = forward + strafe - rotate;
 
-        // Compensation AVANT la normalisation
-        if (compensation) {
-            double k = batterie.compenser(1.0, vRef);
-            fl *= k;
-            fr *= k;
-            bl *= k;
-            br *= k;
-        }
-
+        // Normalisation : aucune roue ne dépasse 100 %, les proportions sont gardées
         double max = 1.0;
         max = Math.max(max, Math.abs(fl));
         max = Math.max(max, Math.abs(fr));
         max = Math.max(max, Math.abs(bl));
         max = Math.max(max, Math.abs(br));
 
-        frontLeft.setPower(vitesseMax * fl / max);
-        frontRight.setPower(vitesseMax * fr / max);
-        backLeft.setPower(vitesseMax * bl / max);
-        backRight.setPower(vitesseMax * br / max);
+        double k = vitesseMax * Reglages.baseMax / max;
+
+        frontLeft.setPower(batterie.compenser(fl * k));
+        frontRight.setPower(batterie.compenser(fr * k));
+        backLeft.setPower(batterie.compenser(bl * k));
+        backRight.setPower(batterie.compenser(br * k));
     }
 
     // Commande dans le repère terrain (cap en radians, anti-horaire positif)
+    // forward = vers +X terrain, strafe = vers la droite du terrain (-Y)
     public void driveField(double forward, double strafe, double rotate, double cap) {
         double f = strafe * Math.sin(-cap) + forward * Math.cos(-cap);
         double s = strafe * Math.cos(-cap) - forward * Math.sin(-cap);
         drive(f, s, rotate);
+    }
+
+    public void stop() {
+        drive(0, 0, 0);
     }
 
     public double getRpmFL() { return frontLeft.getVelocity(AngleUnit.DEGREES) / 6; }
