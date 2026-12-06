@@ -99,6 +99,12 @@ public class Odometrie {
         move(xMm, yMm, capMoyen);
     }
 
+    // Remet la position à (0, 0) sans toucher au cap (pas de recalibration de l'IMU)
+    public void resetPosition() {
+        x = 0;
+        y = 0;
+    }
+
     public double getX() { return x; }
     public double getY() { return y; }
     public double getCap() { return capPrec; }
