@@ -61,6 +61,11 @@ public class MenuReglages {
                 Reglages.valeursParDefaut();
                 message = Reglages.sauver() ? "Valeurs par defaut remises" : "ERREUR sauvegarde";
             }),
+            // PID du shooter : en bas du menu (croix HAUT depuis la 1re ligne = accès direct)
+            ligne("Shooter PID  F", () -> Reglages.shooterF, v -> Reglages.shooterF = v, 0.005, 0, 1, "%.3f"),
+            ligne("Shooter PID  P", () -> Reglages.shooterP, v -> Reglages.shooterP = v, 0.05, 0, 10, "%.2f"),
+            ligne("Shooter PID  I", () -> Reglages.shooterI, v -> Reglages.shooterI = v, 0.05, 0, 10, "%.2f"),
+            ligne("Shooter PID  D", () -> Reglages.shooterD, v -> Reglages.shooterD = v, 0.005, 0, 1, "%.3f"),
         };
     }
 

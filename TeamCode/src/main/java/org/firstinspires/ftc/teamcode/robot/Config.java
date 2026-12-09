@@ -24,7 +24,7 @@ public final class Config {
     //  VERSION : affichée en haut de la Driver Station.
     //  -> CHANGER À CHAQUE MODIF pour être sûr que le robot a le nouveau code.
     // ========================================================================
-    public static final String VERSION = "v10 - 09/12 - tourelle joystick, reste en place";
+    public static final String VERSION = "v11 - 09/12 - PID shooter reglable";
 
     // ========================================================================
     //  NOMS DANS LA CONFIG DE LA DRIVER STATION (doivent être identiques)
@@ -96,13 +96,28 @@ public final class Config {
     // Si la consigne est plus haute que ce que le moteur peut faire, il tourne à fond
     // et n'est jamais "prêt" : d'où un max sous les 6000.
     public static final double SHOOTER_TICKS_PAR_TOUR = 28;
-    public static final double SHOOTER_RPM       = 3000;  // [MENU] vitesse de tir
+    public static final double SHOOTER_RPM       = 1800;  // [MENU] vitesse de tir
     public static final double SHOOTER_PAS_RPM   = 100;   // un appui Y/X copilote
     public static final double SHOOTER_RPM_MAX   = 5000;  // marge pour la régulation (batterie vers 11,5 V)
     public static final double SHOOTER_PUISSANCE = 1.0;   // [MENU] utilisé si SHOOTER_MODE_RPM = false
     public static final double SHOOTER_PAS_PUISSANCE = 0.05;
     public static final double SHOOTER_TOLERANCE = 0.05;  // 5 % autour de la cible = "prêt" (vibration manettes)
     public static final double SHOOTER_PUISSANCE_ARRIERE = 0.5; // pour dégager un bourrage
+
+    // ---- PID du shooter [MENU] (gains en "puissance pour 1000 tr/min") ----
+    // COMMENT RÉGLER (shooter en marche, regarder "Shooter tr/min 1 / 2" et "puissance") :
+    //  1. F d'abord (P = I = D = 0) : monte F jusqu'à ce que la vitesse arrive JUSTE sous la consigne.
+    //     HD Hex 6000 tr/min à 12 V -> F ≈ 0.17.
+    //  2. P : monte jusqu'à ce que la vitesse revienne vite après un tir. Si ça oscille -> baisse.
+    //  3. I : petit, pour effacer l'écart qui reste. Si ça dépasse / pompe -> baisse.
+    //  4. D : laisse 0, sauf si la vitesse "pompe" encore (essaie 0.01 à 0.05).
+    public static final double SHOOTER_F = 0.17;   // puissance pour 1000 tr/min (à 12 V)
+    public static final double SHOOTER_P = 0.5;    // puissance pour 1000 tr/min d'erreur
+    public static final double SHOOTER_I = 0.3;    // puissance pour 1000 tr/min x s d'erreur
+    public static final double SHOOTER_D = 0.0;    // puissance pour 1000 tr/min/s d'accélération
+    public static final double SHOOTER_ZONE_INTEGRALE = 300; // tr/min : I ne travaille que si l'écart est plus petit
+    public static final double SHOOTER_I_MAX = 0.2;          // I ne peut pas ajouter plus que ça de puissance
+    public static final double SHOOTER_FREIN_MAX = 0.3;      // puissance de freinage max quand la roue va trop vite (0 = roue libre)
 
     // ========================================================================
     //  INTAKE / CONVOYEUR

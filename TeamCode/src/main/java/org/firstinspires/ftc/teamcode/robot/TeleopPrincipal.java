@@ -142,6 +142,9 @@ public abstract class TeleopPrincipal extends OpMode {
             telemetry.addData("VERSION", Config.VERSION);
             telemetry.addData("SHOOTER", "%s  %s", shooter.consigne(), pret ? "PRET" : "");
             telemetry.addData("Shooter tr/min 1 / 2", "%.0f / %.0f", shooter.getRpm1(), shooter.getRpm2());
+            telemetry.addData("Shooter puissance 1 / 2", "%.2f / %.2f   (PID F %.3f P %.2f I %.2f D %.3f)",
+                    shooter.getPuissance1(), shooter.getPuissance2(),
+                    Reglages.shooterF, Reglages.shooterP, Reglages.shooterI, Reglages.shooterD);
             telemetry.addData("Tourelle", "%s  %.1f deg  [%.0f ; %.0f]",
                     tourelleManuelle ? "MANUELLE" : "AUTO", tourelle.getAngle(), Reglages.tourelleMin, Reglages.tourelleMax);
             telemetry.addData("Tourelle position", "%.2f  (0 = un bout, 0.5 = centre, 1 = l'autre bout)  stick %.2f", tourelle.getPosition(), cmdTourelle);
