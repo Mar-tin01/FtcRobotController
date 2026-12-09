@@ -21,8 +21,8 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
  *   bumper droit (maintenu) : shooter en marche (les 2 manettes vibrent quand il est prêt)
  *   bumper gauche           : shooter en arrière (bourrage)
  *   Y / X                   : vitesse du shooter + / - (sauvegardée)
- *   stick gauche ← →        : tourelle à la main
- *   A (maintenu)            : force la tourelle en manuel (sinon elle suit le tag toute seule)
+ *   stick gauche ← →        : tourelle à la main, droite / gauche (TOUJOURS prioritaire)
+ *   A (maintenu)            : coupe le suivi auto du tag (stick lâché = tourelle immobile)
  *   BACK / SHARE (maintenu) : MENU RÉGLAGES avec la croix (sauvegardé)
  *
  * INIT : le robot se prépare tout seul (moteurs, sens, freins, zéro tourelle, odométrie)
@@ -80,7 +80,7 @@ public abstract class TeleopPrincipal extends OpMode {
         double v = batterie.getVoltage();
         telemetry.addData("Batterie", "%.2f V %s", v, v < Config.ALERTE_BATTERIE ? "<< CHANGE LA BATTERIE" : "OK");
         telemetry.addData("Materiel", Materiel.toutEstLa() ? "tout est la" : "MANQUANT : " + Materiel.manquants);
-        telemetry.addData("Tourelle angle", "%.1f deg", tourelle.getAngle());
+        telemetry.addData("Tourelle angle", "%.1f deg  (tourne-la a la main : doit bouger)", tourelle.getAngle());
         menu.update(gamepad2, telemetry);
         telemetry.update();
     }
@@ -129,7 +129,8 @@ public abstract class TeleopPrincipal extends OpMode {
         etaitPret = pret;
 
         double stickTourelle = Math.abs(gamepad2.left_stick_x) > Config.JOYSTICK_ZONE_MORTE ? gamepad2.left_stick_x : 0.0;
-        boolean tourelleManuelle = gamepad2.a || !vision.tagVu();
+        // Le stick gagne toujours : dès que le copilote le bouge, le suivi auto est ignoré
+        boolean tourelleManuelle = stickTourelle != 0.0 || gamepad2.a || !vision.tagVu();
         if (tourelleManuelle) tourelle.manuel(stickTourelle);
         else tourelle.auto(vision.rotationAuto());
 
@@ -142,6 +143,7 @@ public abstract class TeleopPrincipal extends OpMode {
             telemetry.addData("Shooter tr/min 1 / 2", "%.0f / %.0f", shooter.getRpm1(), shooter.getRpm2());
             telemetry.addData("Tourelle", "%s  %.1f deg  [%.0f ; %.0f]",
                     tourelleManuelle ? "MANUELLE" : "AUTO", tourelle.getAngle(), Reglages.tourelleMin, Reglages.tourelleMax);
+            telemetry.addData("Tourelle diag", "stick %.2f  %s", gamepad2.left_stick_x, tourelle.diagnostic());
             telemetry.addData("Tag", vision.tagVu() ? ("id " + vision.idTag() + (vision.aligne() ? " ALIGNE" : "")) : "aucun");
             telemetry.addData("Pilotage", "%s%s", pilotageTerrain ? "TERRAIN" : "ROBOT", gamepad1.a ? " + PRECISION" : "");
             telemetry.addData("Batterie", "%.2f V", batterie.getVoltage());

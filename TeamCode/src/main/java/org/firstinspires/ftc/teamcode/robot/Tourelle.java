@@ -27,6 +27,12 @@ public class Tourelle {
     private final CRServo servo;
     private final DcMotorEx encodeur;
 
+    // Diagnostic (affiché en télémétrie)
+    private double puissanceEnvoyee = 0;
+    private String blocage = "";
+    private double anglePrec = Double.NaN;
+    private double indiceSens = 0; // < 0 : l'angle part à l'envers de la commande
+
     public Tourelle(HardwareMap hardwareMap, boolean forcerZero) {
         servo = Materiel.servoContinu(hardwareMap, Config.SERVO_TOURELLE);
         servo.setDirection(Config.INVERSER_SERVO_TOURELLE ? DcMotorSimple.Direction.REVERSE : DcMotorSimple.Direction.FORWARD);
@@ -57,13 +63,21 @@ public class Tourelle {
         double max = Reglages.tourelleMax;
         double min = Reglages.tourelleMin;
 
+        // Le sens de l'encodeur correspond-il au sens du servo ? (moyenne glissante)
+        if (!Double.isNaN(anglePrec) && Math.abs(puissanceEnvoyee) >= 0.15) {
+            double d = angle - anglePrec;
+            if (Math.abs(d) > 0.05) indiceSens = 0.97 * indiceSens + 0.03 * Math.signum(d * puissanceEnvoyee);
+        }
+        anglePrec = angle;
+
+        blocage = "";
         if (power > 0) {
             double reste = max - angle;
-            if (reste <= 0) power = 0;
+            if (reste <= 0) { power = 0; blocage = "BLOQUEE limite +"; }
             else if (reste < Config.TOURELLE_ZONE_RALENTI) power *= reste / Config.TOURELLE_ZONE_RALENTI;
         } else if (power < 0) {
             double reste = angle - min;
-            if (reste <= 0) power = 0;
+            if (reste <= 0) { power = 0; blocage = "BLOQUEE limite -"; }
             else if (reste < Config.TOURELLE_ZONE_RALENTI) power *= reste / Config.TOURELLE_ZONE_RALENTI;
         }
 
@@ -71,7 +85,16 @@ public class Tourelle {
         if (power != 0.0 && Math.abs(power) < Config.TOURELLE_PUISSANCE_MIN) {
             power = Math.copySign(Config.TOURELLE_PUISSANCE_MIN, power);
         }
-        servo.setPower(Math.max(-1, Math.min(1, power)));
+        puissanceEnvoyee = Math.max(-1, Math.min(1, power));
+        servo.setPower(puissanceEnvoyee);
+    }
+
+    // Texte de diagnostic pour la télémétrie
+    public String diagnostic() {
+        String t = String.format("servo %.2f", puissanceEnvoyee);
+        if (!blocage.isEmpty()) t += "  " + blocage + " (menu : zero ici pour debloquer)";
+        if (indiceSens < -0.5) t += "  SENS ENCODEUR INVERSE : mets TOURELLE_SENS_ENCODEUR = -1";
+        return t;
     }
 
     // Copilote : stick -1..1, multiplié par la vitesse manuelle du menu
