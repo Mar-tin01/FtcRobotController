@@ -22,7 +22,7 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
  *   bumper gauche           : shooter en arrière (bourrage)
  *   Y / X                   : vitesse du shooter + / - (sauvegardée)
  *   stick gauche ← →        : tourelle à la main, droite / gauche (TOUJOURS prioritaire)
- *   A (maintenu)            : coupe le suivi auto du tag (stick lâché = tourelle immobile)
+ *   A (maintenu)            : tourelle LIBRE : pas de suivi auto, pas de limites d'angle (secours)
  *   BACK / SHARE (maintenu) : MENU RÉGLAGES avec la croix (sauvegardé)
  *
  * INIT : le robot se prépare tout seul (moteurs, sens, freins, zéro tourelle, odométrie)
@@ -132,7 +132,7 @@ public abstract class TeleopPrincipal extends OpMode {
         double stickTourelle = Math.abs(gamepad2.left_stick_x) > Config.JOYSTICK_ZONE_MORTE ? gamepad2.left_stick_x : 0.0;
         // Le stick gagne toujours : dès que le copilote le bouge, le suivi auto est ignoré
         boolean tourelleManuelle = stickTourelle != 0.0 || gamepad2.a || !vision.tagVu();
-        if (tourelleManuelle) tourelle.manuel(stickTourelle);
+        if (tourelleManuelle) tourelle.manuel(stickTourelle, gamepad2.a); // A maintenu = sans limites
         else tourelle.auto(vision.rotationAuto());
 
         // ===== TÉLÉMÉTRIE =====

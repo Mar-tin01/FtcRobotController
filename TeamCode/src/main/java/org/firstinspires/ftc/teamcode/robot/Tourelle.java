@@ -32,6 +32,7 @@ public class Tourelle {
     private String blocage = "";
     private double anglePrec = Double.NaN;
     private double indiceSens = 0; // < 0 : l'angle part à l'envers de la commande
+    private boolean bougeSeul = false;
 
     public Tourelle(HardwareMap hardwareMap, boolean forcerZero) {
         servo = Materiel.servoContinu(hardwareMap, Config.SERVO_TOURELLE);
@@ -58,20 +59,26 @@ public class Tourelle {
     }
 
     // Applique les limites (avec ralenti à l'approche) puis envoie au servo
-    private void envoyer(double power) {
+    private void envoyer(double power, boolean limites) {
         double angle = getAngle();
         double max = Reglages.tourelleMax;
         double min = Reglages.tourelleMin;
 
-        // Le sens de l'encodeur correspond-il au sens du servo ? (moyenne glissante)
-        if (!Double.isNaN(anglePrec) && Math.abs(puissanceEnvoyee) >= 0.15) {
+        if (!Double.isNaN(anglePrec)) {
             double d = angle - anglePrec;
-            if (Math.abs(d) > 0.05) indiceSens = 0.97 * indiceSens + 0.03 * Math.signum(d * puissanceEnvoyee);
+            // Le sens de l'encodeur correspond-il au sens du servo ? (moyenne glissante)
+            if (Math.abs(puissanceEnvoyee) >= 0.15 && Math.abs(d) > 0.05) {
+                indiceSens = 0.97 * indiceSens + 0.03 * Math.signum(d * puissanceEnvoyee);
+            }
+            // L'angle bouge alors que le servo est à l'arrêt -> ce n'est pas l'encodeur de la tourelle
+            if (puissanceEnvoyee == 0.0 && Math.abs(d) > 3) bougeSeul = true;
         }
         anglePrec = angle;
 
         blocage = "";
-        if (power > 0) {
+        if (!limites) {
+            blocage = "LIBRE (sans limites)";
+        } else if (power > 0) {
             double reste = max - angle;
             if (reste <= 0) { power = 0; blocage = "BLOQUEE limite +"; }
             else if (reste < Config.TOURELLE_ZONE_RALENTI) power *= reste / Config.TOURELLE_ZONE_RALENTI;
@@ -92,19 +99,25 @@ public class Tourelle {
     // Texte de diagnostic pour la télémétrie
     public String diagnostic() {
         String t = String.format("servo %.2f", puissanceEnvoyee);
-        if (!blocage.isEmpty()) t += "  " + blocage + " (menu : zero ici pour debloquer)";
+        t += String.format("  vitesse menu %.2f  encodeur %d", Reglages.tourelleVitesse, encodeur.getCurrentPosition());
+        if (blocage.startsWith("BLOQUEE")) t += "  " + blocage + " -> A + stick pour forcer";
+        else if (!blocage.isEmpty()) t += "  " + blocage;
+        if (bougeSeul) t += "  ANGLE BOUGE TOUT SEUL : encodeur mal branche (celui du moteur intake ?)";
         if (indiceSens < -0.5) t += "  SENS ENCODEUR INVERSE : mets TOURELLE_SENS_ENCODEUR = -1";
         return t;
     }
 
-    // Copilote : stick -1..1, multiplié par la vitesse manuelle du menu
-    public void manuel(double stick) {
-        envoyer(stick * Reglages.tourelleVitesse);
+    // Copilote : stick -1..1, multiplié par la vitesse manuelle du menu.
+    // libre = true (A maintenu) : ignore les limites d'angle (secours si l'encodeur déconne).
+    public void manuel(double stick, boolean libre) {
+        // vitesse mini 0.2 : un 0 mis par erreur dans le menu ne doit pas bloquer la tourelle
+        double vitesse = Math.max(0.2, Reglages.tourelleVitesse);
+        envoyer(stick * vitesse, !libre);
     }
 
     // Suivi automatique (correction calculée par la Limelight)
     public void auto(double correction) {
-        envoyer(Config.TOURELLE_SENS_AUTO * correction);
+        envoyer(Config.TOURELLE_SENS_AUTO * correction, true);
     }
 
     public void stop() {
