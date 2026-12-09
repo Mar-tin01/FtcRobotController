@@ -21,6 +21,12 @@ public final class Config {
     private Config() {}
 
     // ========================================================================
+    //  VERSION : affichée en haut de la Driver Station.
+    //  -> CHANGER À CHAQUE MODIF pour être sûr que le robot a le nouveau code.
+    // ========================================================================
+    public static final String VERSION = "v6 - 09/12 - shooters opposes + version";
+
+    // ========================================================================
     //  NOMS DANS LA CONFIG DE LA DRIVER STATION (doivent être identiques)
     // ========================================================================
     public static final String MOTEUR_AVANT_GAUCHE   = "frontLeftMotor";
