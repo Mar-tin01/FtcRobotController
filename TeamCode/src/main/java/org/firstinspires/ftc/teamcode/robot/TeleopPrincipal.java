@@ -21,7 +21,7 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
  *   bumper droit (maintenu) : shooter en marche (les 2 manettes vibrent quand il est prêt)
  *   bumper gauche           : shooter en arrière (bourrage)
  *   Y / X                   : vitesse du shooter + / - (sauvegardée)
- *   croix droite / gauche   : tourelle à droite / à gauche (maintenu = elle tourne)
+ *   stick gauche ← →        : déplace la tourelle ; stick lâché = elle reste où elle est
  *   BACK / SHARE (maintenu) : MENU RÉGLAGES avec la croix (sauvegardé)
  *
  * INIT : le robot se prépare tout seul (moteurs, sens, freins, zéro tourelle, odométrie)
@@ -128,15 +128,10 @@ public abstract class TeleopPrincipal extends OpMode {
         }
         etaitPret = pret;
 
-        // TOURELLE (version simple) : croix droite / gauche du copilote, rien d'autre.
-        // Pas de joystick, pas de suivi auto, pas de limites. Vitesse = "Tourelle vitesse" du menu.
-        // (Quand BACK est maintenu, la croix sert au menu : la tourelle ne bouge pas.)
-        double cmdTourelle = 0;
-        if (!menuOuvert) {
-            if (gamepad2.dpad_right) cmdTourelle += 1;
-            if (gamepad2.dpad_left) cmdTourelle -= 1;
-        }
-        tourelle.manuel(cmdTourelle, true);
+        // TOURELLE : stick gauche du copilote déplace la tourelle ; stick lâché = elle RESTE là.
+        // (servo à position : voir Tourelle.deplacer). Vitesse = "Tourelle vitesse" du menu.
+        double cmdTourelle = Math.abs(gamepad2.left_stick_x) > Config.JOYSTICK_ZONE_MORTE ? gamepad2.left_stick_x : 0.0;
+        tourelle.deplacer(cmdTourelle);
         boolean tourelleManuelle = true;
 
         // ===== TÉLÉMÉTRIE =====
@@ -149,7 +144,7 @@ public abstract class TeleopPrincipal extends OpMode {
             telemetry.addData("Shooter tr/min 1 / 2", "%.0f / %.0f", shooter.getRpm1(), shooter.getRpm2());
             telemetry.addData("Tourelle", "%s  %.1f deg  [%.0f ; %.0f]",
                     tourelleManuelle ? "MANUELLE" : "AUTO", tourelle.getAngle(), Reglages.tourelleMin, Reglages.tourelleMax);
-            telemetry.addData("Tourelle diag", "croix %.0f  %s", cmdTourelle, tourelle.diagnostic());
+            telemetry.addData("Tourelle position", "%.2f  (0 = un bout, 0.5 = centre, 1 = l'autre bout)  stick %.2f", tourelle.getPosition(), cmdTourelle);
             telemetry.addData("Tag", vision.tagVu() ? ("id " + vision.idTag() + (vision.aligne() ? " ALIGNE" : "")) : "aucun");
             telemetry.addData("Pilotage", "%s%s", pilotageTerrain ? "TERRAIN" : "ROBOT", gamepad1.a ? " + PRECISION" : "");
             telemetry.addData("Batterie", "%.2f V", batterie.getVoltage());

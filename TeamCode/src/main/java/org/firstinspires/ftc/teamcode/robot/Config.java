@@ -24,7 +24,7 @@ public final class Config {
     //  VERSION : affichée en haut de la Driver Station.
     //  -> CHANGER À CHAQUE MODIF pour être sûr que le robot a le nouveau code.
     // ========================================================================
-    public static final String VERSION = "v9 - 09/12 - tourelle a la croix copilote";
+    public static final String VERSION = "v10 - 09/12 - tourelle joystick, reste en place";
 
     // ========================================================================
     //  NOMS DANS LA CONFIG DE LA DRIVER STATION (doivent être identiques)
@@ -116,7 +116,12 @@ public final class Config {
     public static final double TOURELLE_ANGLE_MIN = -300;         // [MENU] degrés, côté -
     public static final double TOURELLE_VITESSE_MANUELLE = 0.4;   // [MENU] 0..1
 
-    public static final double TOURELLE_TICKS_PAR_TOUR = 8192;    // REV Through Bore
+    // Le servo de la tourelle est un servo à POSITION : 0 = un bout, 1 = l'autre bout, 0.5 = centre.
+    // Réduire ces bornes si la tourelle force en butée (ex. 0.1 et 0.9).
+    public static final double TOURELLE_POSITION_MIN = 0.0;
+    public static final double TOURELLE_POSITION_MAX = 1.0;
+
+    public static final double TOURELLE_TICKS_PAR_TOUR = 8192;   // REV Through Bore
     public static final double TOURELLE_RAPPORT = 1.0;            // tours d'encodeur par tour de tourelle
     public static final double TOURELLE_SENS_ENCODEUR = 1.0;      // -1 si l'angle baisse quand on tourne en +
     public static final double TOURELLE_SENS_AUTO = 1.0;          // -1 si la tourelle s'éloigne du tag

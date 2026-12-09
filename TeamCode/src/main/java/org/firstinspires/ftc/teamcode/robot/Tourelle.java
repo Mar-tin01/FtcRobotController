@@ -115,6 +115,35 @@ public class Tourelle {
         envoyer(stick * vitesse, !libre);
     }
 
+    // ===== MODE POSITION (servo de la tourelle = servo à POSITION, pas continu) =====
+    // Le servo va là où on lui dit et y RESTE. Le stick déplace la consigne petit à petit ;
+    // stick lâché = la consigne ne bouge plus = la tourelle reste où elle est.
+    // Position 0..1 (0.5 = centre). Marche aussi avec le servo déclaré "Continuous
+    // Rotation Servo" dans la config : puissance -1..1 = position 0..1 pour le hub.
+    private double position = 0.5;
+    private long tempsPrec = 0;
+
+    public void deplacer(double stick) {
+        long maintenant = System.nanoTime();
+        double dt = tempsPrec == 0 ? 0.0 : Math.min(0.1, (maintenant - tempsPrec) / 1e9);
+        tempsPrec = maintenant;
+        double vitesse = Math.max(0.2, Reglages.tourelleVitesse); // fraction de course par seconde
+        position += stick * vitesse * dt;
+        position = Math.max(Config.TOURELLE_POSITION_MIN, Math.min(Config.TOURELLE_POSITION_MAX, position));
+        puissanceEnvoyee = 2 * position - 1;
+        servo.setPower(puissanceEnvoyee);
+    }
+
+    public double getPosition() {
+        return position;
+    }
+
+    // Remet la consigne au centre (le servo y va tout seul)
+    public void centrer() {
+        position = 0.5;
+        servo.setPower(0);
+    }
+
     // Suivi automatique (correction calculée par la Limelight)
     public void auto(double correction) {
         envoyer(Config.TOURELLE_SENS_AUTO * correction, true);
