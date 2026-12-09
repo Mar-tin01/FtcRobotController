@@ -3,7 +3,6 @@ package org.firstinspires.ftc.teamcode.robot;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
-import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 
 /*
  * Shooter : 2 moteurs.
@@ -55,9 +54,9 @@ public class Shooter {
         actif = avant;
         if (avant) {
             if (Config.SHOOTER_MODE_RPM) {
-                double degParSec = Reglages.shooterRpm * 6; // 1 tr/min = 6 deg/s
-                moteur1.setVelocity(degParSec, AngleUnit.DEGREES);
-                moteur2.setVelocity(degParSec, AngleUnit.DEGREES);
+                double ticksParSec = rpmVersTicks(cible());
+                moteur1.setVelocity(ticksParSec);
+                moteur2.setVelocity(ticksParSec);
             } else {
                 double p = batterie.compenser(Reglages.shooterPuissance);
                 moteur1.setPower(p);
@@ -77,8 +76,14 @@ public class Shooter {
         drive(false, false);
     }
 
-    public double getRpm1() { return moteur1.getVelocity(AngleUnit.DEGREES) / 6; }
-    public double getRpm2() { return moteur2.getVelocity(AngleUnit.DEGREES) / 6; }
+    // En ticks (et pas en degrés) : ne dépend pas du type de moteur choisi dans la config DS.
+    // tr/min MOTEUR (avant la réduction éventuelle de l'UltraPlanetary).
+    private static double rpmVersTicks(double rpm) { return rpm / 60.0 * Config.SHOOTER_TICKS_PAR_TOUR; }
+    public double getRpm1() { return moteur1.getVelocity() * 60.0 / Config.SHOOTER_TICKS_PAR_TOUR; }
+    public double getRpm2() { return moteur2.getVelocity() * 60.0 / Config.SHOOTER_TICKS_PAR_TOUR; }
+
+    // Consigne bornée (une vieille valeur sauvegardée trop haute est ramenée au max)
+    private static double cible() { return Math.max(0, Math.min(Config.SHOOTER_RPM_MAX, Reglages.shooterRpm)); }
 
     // Texte pour la télémétrie : "3000 tr/min" ou "0.95"
     public String consigne() {
@@ -91,7 +96,7 @@ public class Shooter {
     public boolean pret() {
         if (!actif) return false;
         if (!Config.SHOOTER_MODE_RPM) return true;
-        double cible = Reglages.shooterRpm;
+        double cible = cible();
         double tol = cible * Config.SHOOTER_TOLERANCE;
         return cible > 0
                 && Math.abs(Math.abs(getRpm1()) - cible) <= tol

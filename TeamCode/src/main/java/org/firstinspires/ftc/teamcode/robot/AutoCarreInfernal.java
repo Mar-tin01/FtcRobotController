@@ -31,6 +31,12 @@ public class AutoCarreInfernal extends RobotAuto {
     private final ElapsedTime chrono = new ElapsedTime();
     private double tempsFinal = 0;
 
+    // Mesure de précision : écart à la ligne centrale du couloir (hors coins)
+    private double xMin, xMax, yMin, yMax;
+    private double ecartMax = 0;
+    private double tempsHorsMarge = 0;
+    private double tempsPrec = 0;
+
     @Override
     public void init() {
         super.init();
@@ -43,6 +49,7 @@ public class AutoCarreInfernal extends RobotAuto {
         double[] coinNO = {ligne + h, -c};
         double[] coinNE = {ligne - h, -c};
         double[] coinSE = {ligne - h, 0};
+        xMin = ligne - h; xMax = ligne + h; yMin = -c; yMax = 0;
 
         int n = Config.CARRE_NB_TOURS;
         points = new double[n * 4 + 1][];
@@ -71,6 +78,7 @@ public class AutoCarreInfernal extends RobotAuto {
         odo.update();
 
         if (!fini) {
+            mesurerEcart();
             double[] p = points[index];
             boolean dernier = index == points.length - 1;
             double rayon = dernier ? 20 : Config.CARRE_RAYON_PASSAGE_MM;
@@ -92,9 +100,35 @@ public class AutoCarreInfernal extends RobotAuto {
         telemetry.addData("Tour", "%d / %d", Math.min(tour, Config.CARRE_NB_TOURS), Config.CARRE_NB_TOURS);
         telemetry.addData("Point", "%d / %d", index + 1, points.length);
         telemetry.addData("Chrono", "%.1f s %s", fini ? tempsFinal : chrono.seconds(), fini ? "(FINI)" : "");
+        telemetry.addData("Ecart max couloir", "%.0f mm %s", ecartMax, ecartMax > Config.CARRE_MARGE_MM ? "<< TROP : baisse CARRE_VITESSE" : "OK");
+        telemetry.addData("Temps hors marge", "%.2f s", tempsHorsMarge);
         telemetry.addData("X / Y / cap", "%.0f / %.0f / %.1f deg", odo.getX(), odo.getY(), Math.toDegrees(odo.getCap()));
         telemetry.addData("Ecart Pinpoint / calcul", "%.0f mm",
                 Math.hypot(odo.getXPinpoint() - odo.getXCalcul(), odo.getYPinpoint() - odo.getYCalcul()));
         telemetry.update();
+    }
+
+    // Écart entre le centre du robot et la ligne centrale (le carré), en ignorant les
+    // 400 mm autour de chaque coin (là on coupe exprès). Sert à régler CARRE_VITESSE.
+    private void mesurerEcart() {
+        double t = chrono.seconds();
+        double dt = t - tempsPrec;
+        tempsPrec = t;
+        double x = odo.getX(), y = odo.getY();
+        double zoneCoin = 400;
+        boolean presCoin = (Math.abs(x - xMin) < zoneCoin || Math.abs(x - xMax) < zoneCoin)
+                && (Math.abs(y - yMin) < zoneCoin || Math.abs(y - yMax) < zoneCoin);
+        if (presCoin) return;
+        double ecart;
+        boolean dedans = x > xMin && x < xMax && y > yMin && y < yMax;
+        if (dedans) {
+            ecart = Math.min(Math.min(x - xMin, xMax - x), Math.min(y - yMin, yMax - y));
+        } else {
+            double dx = Math.max(Math.max(xMin - x, 0), x - xMax);
+            double dy = Math.max(Math.max(yMin - y, 0), y - yMax);
+            ecart = Math.hypot(dx, dy);
+        }
+        ecartMax = Math.max(ecartMax, ecart);
+        if (ecart > Config.CARRE_MARGE_MM) tempsHorsMarge += dt;
     }
 }
