@@ -76,6 +76,7 @@ public abstract class TeleopPrincipal extends OpMode {
 
     @Override
     public void init_loop() {
+        telemetry.addData("VERSION", Config.VERSION);
         telemetry.addData("Alliance", allianceRouge ? "ROUGE" : "BLEUE");
         double v = batterie.getVoltage();
         telemetry.addData("Batterie", "%.2f V %s", v, v < Config.ALERTE_BATTERIE ? "<< CHANGE LA BATTERIE" : "OK");
@@ -139,6 +140,7 @@ public abstract class TeleopPrincipal extends OpMode {
             menu.update(gamepad2, telemetry);
         } else {
             menu.ignorer(gamepad2);
+            telemetry.addData("VERSION", Config.VERSION);
             telemetry.addData("SHOOTER", "%s  %s", shooter.consigne(), pret ? "PRET" : "");
             telemetry.addData("Shooter tr/min 1 / 2", "%.0f / %.0f", shooter.getRpm1(), shooter.getRpm2());
             telemetry.addData("Tourelle", "%s  %.1f deg  [%.0f ; %.0f]",

@@ -39,6 +39,7 @@ public abstract class RobotAuto extends OpMode {
     @Override
     public void init_loop() {
         if (odo != null) odo.update();
+        telemetry.addData("VERSION", Config.VERSION);
         double v = batterie.getVoltage();
         telemetry.addData("Batterie", "%.2f V %s", v, v < Config.ALERTE_BATTERIE ? "<< CHANGE LA BATTERIE" : "OK");
         telemetry.addData("Materiel", Materiel.toutEstLa() ? "tout est la" : "MANQUANT : " + Materiel.manquants);
