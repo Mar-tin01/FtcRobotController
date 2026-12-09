@@ -24,7 +24,7 @@ public final class Config {
     //  VERSION : affichée en haut de la Driver Station.
     //  -> CHANGER À CHAQUE MODIF pour être sûr que le robot a le nouveau code.
     // ========================================================================
-    public static final String VERSION = "v7 - 09/12 - tourelle libre (A + stick)";
+    public static final String VERSION = "v8 - 09/12 - programme Test tourelle";
 
     // ========================================================================
     //  NOMS DANS LA CONFIG DE LA DRIVER STATION (doivent être identiques)
