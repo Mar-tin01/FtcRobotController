@@ -50,7 +50,8 @@ public final class Config {
     public static final boolean INVERSER_INTAKE    = false;
     public static final boolean INVERSER_CONVOYEUR = false;
     public static final boolean INVERSER_SHOOTER_1 = false;
-    public static final boolean INVERSER_SHOOTER_2 = false;  // inversé le 09/12 (tournait dans le mauvais sens)
+    public static final boolean INVERSER_SHOOTER_2 = true;   // [MENU] les 2 roues doivent tourner en sens OPPOSÉ
+                                                            // (le copilote peut l'inverser dans le menu sans recompiler)
     public static final boolean INVERSER_SERVO_TOURELLE = false;
 
     // ========================================================================

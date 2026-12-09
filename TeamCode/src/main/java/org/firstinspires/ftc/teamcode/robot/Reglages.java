@@ -26,6 +26,7 @@ public final class Reglages {
     public static double tourelleMax;
     public static double tourelleMin;
     public static double tourelleVitesse;
+    public static boolean shooter2Inverse;
 
     // Remplaçable pour les tests sur PC
     public static File fichier = null;
@@ -45,6 +46,7 @@ public final class Reglages {
         tourelleMax = Config.TOURELLE_ANGLE_MAX;
         tourelleMin = Config.TOURELLE_ANGLE_MIN;
         tourelleVitesse = Config.TOURELLE_VITESSE_MANUELLE;
+        shooter2Inverse = Config.INVERSER_SHOOTER_2;
     }
 
     private static File fichier() {
@@ -72,6 +74,7 @@ public final class Reglages {
         tourelleMax = lire(p, "tourelleMax", tourelleMax, 0, 720);
         tourelleMin = lire(p, "tourelleMin", tourelleMin, -720, 0);
         tourelleVitesse = lire(p, "tourelleVitesse", tourelleVitesse, 0, 1);
+        shooter2Inverse = Boolean.parseBoolean(p.getProperty("shooter2Inverse", String.valueOf(shooter2Inverse)));
     }
 
     public static boolean sauver() {
@@ -84,6 +87,7 @@ public final class Reglages {
         p.setProperty("tourelleMax", String.valueOf(tourelleMax));
         p.setProperty("tourelleMin", String.valueOf(tourelleMin));
         p.setProperty("tourelleVitesse", String.valueOf(tourelleVitesse));
+        p.setProperty("shooter2Inverse", String.valueOf(shooter2Inverse));
         try (OutputStream out = new FileOutputStream(fichier())) {
             p.store(out, "Reglages du robot (modifies par le copilote)");
             return true;

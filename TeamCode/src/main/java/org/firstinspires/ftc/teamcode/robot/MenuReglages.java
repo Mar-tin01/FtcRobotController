@@ -38,6 +38,15 @@ public class MenuReglages {
                         Config.SHOOTER_PAS_RPM, 0, Config.SHOOTER_RPM_MAX, "%.0f")
                 : ligne("Shooter puissance", () -> Reglages.shooterPuissance, v -> Reglages.shooterPuissance = v,
                         Config.SHOOTER_PAS_PUISSANCE, 0, 1, "%.2f"),
+            new Ligne() {
+                public String texte() {
+                    return "Shooter 2 sens : " + (Reglages.shooter2Inverse ? "INVERSE" : "NORMAL") + " (croix = changer)";
+                }
+                public void changer(int sens) {
+                    Reglages.shooter2Inverse = !Reglages.shooter2Inverse;
+                    message = Reglages.sauver() ? "Sens shooter 2 change + sauvegarde" : "ERREUR sauvegarde";
+                }
+            },
             ligne("Tourelle limite +", () -> Reglages.tourelleMax, v -> Reglages.tourelleMax = v, 5, 0, 720, "%.0f deg"),
             ligne("Tourelle limite -", () -> Reglages.tourelleMin, v -> Reglages.tourelleMin = v, 5, -720, 0, "%.0f deg"),
             ligne("Tourelle vitesse", () -> Reglages.tourelleVitesse, v -> Reglages.tourelleVitesse = v, 0.05, 0, 1, "%.2f"),

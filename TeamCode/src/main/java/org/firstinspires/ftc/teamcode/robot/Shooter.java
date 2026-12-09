@@ -24,7 +24,17 @@ public class Shooter {
         moteur1 = Materiel.moteur(hardwareMap, Config.MOTEUR_SHOOTER_1);
         moteur2 = Materiel.moteur(hardwareMap, Config.MOTEUR_SHOOTER_2);
         preparer(moteur1, Config.INVERSER_SHOOTER_1);
-        preparer(moteur2, Config.INVERSER_SHOOTER_2);
+        preparer(moteur2, Reglages.shooter2Inverse);
+        sens2Applique = Reglages.shooter2Inverse;
+    }
+
+    // Sens du moteur 2 : réglable dans le menu, appliqué tout de suite
+    private boolean sens2Applique;
+    private void appliquerSens2() {
+        if (Reglages.shooter2Inverse != sens2Applique) {
+            sens2Applique = Reglages.shooter2Inverse;
+            moteur2.setDirection(sens2Applique ? DcMotor.Direction.REVERSE : DcMotor.Direction.FORWARD);
+        }
     }
 
     private static void preparer(DcMotorEx m, boolean inverser) {
@@ -52,6 +62,7 @@ public class Shooter {
     // avant = tir, arriere = sens inverse (bourrage). À appeler à chaque boucle.
     public void drive(boolean avant, boolean arriere) {
         actif = avant;
+        appliquerSens2();
         if (avant) {
             if (Config.SHOOTER_MODE_RPM) {
                 double ticksParSec = rpmVersTicks(cible());
