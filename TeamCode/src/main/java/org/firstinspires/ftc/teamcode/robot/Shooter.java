@@ -3,174 +3,127 @@ package org.firstinspires.ftc.teamcode.robot;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.util.ElapsedTime;
+import com.qualcomm.robotcore.util.Range;
 
 /*
- * Shooter : 2 moteurs (2 roues en sens opposé).
- *
- * Mode RPM (Config.SHOOTER_MODE_RPM = true) : NOTRE régulateur PIDF, réglable par le copilote
- * (menu) et sauvegardé. Chaque roue a son propre régulateur.
- *   puissance = F x consigne          (la puissance "qui devrait suffire", compensée batterie)
- *             + P x erreur            (corrige l'écart)
- *             + I x somme des erreurs (corrige l'écart qui reste ; seulement PRÈS de la consigne)
- *             - D x accélération      (freine les variations brusques)
- *   -> pas de "windup" : l'intégrale ne gonfle pas pendant la montée en vitesse
- *      (c'était la cause du dépassement 800 -> 2500 avec la roue lourde).
- *   -> si la roue va trop vite (consigne baissée), le régulateur FREINE un peu
- *      (puissance négative, au plus Config.SHOOTER_FREIN_MAX) au lieu d'attendre la roue libre.
- *
- * Mode puissance : puissance fixe, compensée par la batterie.
+ * SHOOTER : 2 moteurs, 2 roues qui tournent en sens opposé.
+ * Chaque roue a son PID : elle garde la vitesse voulue, même quand la batterie baisse
+ * et même juste après un tir (la roue ralentit -> le PID remet de la puissance).
  */
 public class Shooter {
 
-    private final DcMotorEx moteur1;
-    private final DcMotorEx moteur2;
-    private final Batterie batterie;
-    private final Regulateur reg1 = new Regulateur();
-    private final Regulateur reg2 = new Regulateur();
+    private final DcMotorEx moteur1, moteur2;
+    private final Robot robot;                   // pour connaître la tension de la batterie
+    private final Pid pid1 = new Pid();
+    private final Pid pid2 = new Pid();
 
-    private boolean actif = false;
+    private double consigne = Config.SHOOTER_RPM;   // tr/min voulus
+    private boolean enMarche = false;
+    private double puissance1 = 0, puissance2 = 0;  // affichées sur la Driver Station
 
-    public Shooter(HardwareMap hardwareMap, Batterie batterie) {
-        this.batterie = batterie;
-        moteur1 = Materiel.moteur(hardwareMap, Config.MOTEUR_SHOOTER_1);
-        moteur2 = Materiel.moteur(hardwareMap, Config.MOTEUR_SHOOTER_2);
-        preparer(moteur1, Config.INVERSER_SHOOTER_1);
-        preparer(moteur2, Reglages.shooter2Inverse);
-        sens2Applique = Reglages.shooter2Inverse;
+    Shooter(HardwareMap hardwareMap, Robot robot) {
+        this.robot = robot;
+        moteur1 = Robot.moteur(hardwareMap, Config.SHOOTER_1, Config.INVERSER_SHOOTER_1);
+        moteur2 = Robot.moteur(hardwareMap, Config.SHOOTER_2, Config.INVERSER_SHOOTER_2);
+        // Roue libre à l'arrêt (pas de frein brutal sur une roue lourde)
+        moteur1.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
+        moteur2.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT);
     }
 
-    // Sens du moteur 2 : réglable dans le menu, appliqué tout de suite
-    private boolean sens2Applique;
-    private void appliquerSens2() {
-        if (Reglages.shooter2Inverse != sens2Applique) {
-            sens2Applique = Reglages.shooter2Inverse;
-            moteur2.setDirection(sens2Applique ? DcMotor.Direction.REVERSE : DcMotor.Direction.FORWARD);
-        }
+    // ===================== VITESSE VOULUE (boutons du copilote) =====================
+    public void plusVite()        { consigne = Math.min(consigne + Config.SHOOTER_PAS_RPM, Config.SHOOTER_RPM_MAX); }
+    public void moinsVite()       { consigne = Math.max(consigne - Config.SHOOTER_PAS_RPM, 0); }
+    public void vitesseDeDepart() { consigne = Config.SHOOTER_RPM; }
+    public double consigne()      { return consigne; }
+
+    // ===================== MARCHE / ARRIÈRE / ARRÊT (à appeler à chaque boucle) =====================
+    public void tourner() {
+        enMarche = true;
+        double coefBatterie = Config.TENSION_REFERENCE / robot.tension();
+        puissance1 = pid1.calculer(consigne, rpm1(), coefBatterie);
+        puissance2 = pid2.calculer(consigne, rpm2(), coefBatterie);
+        moteur1.setPower(puissance1);
+        moteur2.setPower(puissance2);
     }
 
-    private static void preparer(DcMotorEx m, boolean inverser) {
-        m.setPower(0);
-        m.setDirection(inverser ? DcMotor.Direction.REVERSE : DcMotor.Direction.FORWARD);
-        // Notre propre régulateur : le hub envoie juste la puissance (l'encodeur reste lu)
-        m.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
-        m.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.FLOAT); // la roue s'arrête en roue libre
+    public void reculer() {
+        arreter();
+        puissance1 = puissance2 = robot.compenser(-Config.SHOOTER_PUISSANCE_ARRIERE);
+        moteur1.setPower(puissance1);
+        moteur2.setPower(puissance2);
     }
 
-    // Un appui Y (+) / X (-) du copilote. La valeur est sauvegardée.
-    public void augmenter() { changer(+1); }
-    public void diminuer()  { changer(-1); }
-
-    private void changer(int sens) {
-        if (Config.SHOOTER_MODE_RPM) {
-            Reglages.shooterRpm = Math.max(0, Math.min(Config.SHOOTER_RPM_MAX,
-                    Reglages.shooterRpm + sens * Config.SHOOTER_PAS_RPM));
-        } else {
-            Reglages.shooterPuissance = Math.max(0, Math.min(1,
-                    Math.round((Reglages.shooterPuissance + sens * Config.SHOOTER_PAS_PUISSANCE) * 100) / 100.0));
-        }
-        Reglages.sauver();
+    public void arreter() {
+        enMarche = false;
+        pid1.reset();
+        pid2.reset();
+        puissance1 = puissance2 = 0;
+        moteur1.setPower(0);
+        moteur2.setPower(0);
     }
 
-    // avant = tir, arriere = sens inverse (bourrage). À appeler à chaque boucle.
-    public void drive(boolean avant, boolean arriere) {
-        actif = avant;
-        appliquerSens2();
-        if (avant) {
-            if (Config.SHOOTER_MODE_RPM) {
-                double cible = cible();
-                moteur1.setPower(reg1.calculer(cible, getRpm1()));
-                moteur2.setPower(reg2.calculer(cible, getRpm2()));
-            } else {
-                double p = batterie.compenser(Reglages.shooterPuissance);
-                moteur1.setPower(p);
-                moteur2.setPower(p);
-            }
-        } else {
-            reg1.reset();
-            reg2.reset();
-            if (arriere) {
-                double p = batterie.compenser(-Config.SHOOTER_PUISSANCE_ARRIERE);
-                moteur1.setPower(p);
-                moteur2.setPower(p);
-            } else {
-                moteur1.setPower(0);
-                moteur2.setPower(0);
-            }
-        }
-    }
+    // ===================== MESURES =====================
+    // Vitesse de chaque roue en tr/min (toujours positive)
+    public double rpm1() { return Math.abs(moteur1.getVelocity()) * 60 / Config.SHOOTER_TICKS_PAR_TOUR; }
+    public double rpm2() { return Math.abs(moteur2.getVelocity()) * 60 / Config.SHOOTER_TICKS_PAR_TOUR; }
+    public double puissance1() { return puissance1; }
+    public double puissance2() { return puissance2; }
 
-    public void stop() {
-        drive(false, false);
-    }
-
-    // tr/min MOTEUR (avant la réduction éventuelle de l'UltraPlanetary), en valeur absolue
-    public double getRpm1() { return Math.abs(moteur1.getVelocity()) * 60.0 / Config.SHOOTER_TICKS_PAR_TOUR; }
-    public double getRpm2() { return Math.abs(moteur2.getVelocity()) * 60.0 / Config.SHOOTER_TICKS_PAR_TOUR; }
-
-    // Puissance envoyée par le régulateur (télémétrie, pour régler le PID)
-    public double getPuissance1() { return reg1.puissance; }
-    public double getPuissance2() { return reg2.puissance; }
-
-    // Consigne bornée (une vieille valeur sauvegardée trop haute est ramenée au max)
-    private static double cible() { return Math.max(0, Math.min(Config.SHOOTER_RPM_MAX, Reglages.shooterRpm)); }
-
-    // Texte pour la télémétrie : "1800 tr/min" ou "0.95"
-    public String consigne() {
-        return Config.SHOOTER_MODE_RPM
-                ? String.format("%.0f tr/min", Reglages.shooterRpm)
-                : String.format("puissance %.2f", Reglages.shooterPuissance);
-    }
-
-    // true si le shooter tourne et que les DEUX roues sont à la bonne vitesse
+    // Prêt à tirer : en marche et les 2 roues à moins de 5 % de la vitesse voulue
     public boolean pret() {
-        if (!actif) return false;
-        if (!Config.SHOOTER_MODE_RPM) return true;
-        double cible = cible();
-        double tol = cible * Config.SHOOTER_TOLERANCE;
-        return cible > 0
-                && Math.abs(getRpm1() - cible) <= tol
-                && Math.abs(getRpm2() - cible) <= tol;
+        double tolerance = consigne * Config.SHOOTER_TOLERANCE;
+        return enMarche && consigne > 0
+                && Math.abs(rpm1() - consigne) <= tolerance
+                && Math.abs(rpm2() - consigne) <= tolerance;
     }
 
-    // ===== Régulateur PIDF d'une roue =====
-    // Gains en "puissance pour 1000 tr/min" pour avoir des chiffres lisibles dans le menu.
-    private class Regulateur {
-        double integrale = 0;    // tr/min x s
-        double rpmPrec = Double.NaN;
-        double puissance = 0;
-        long tempsPrec = 0;
+    /*
+     * ===================== PID D'UNE ROUE =====================
+     * puissance = F x consigne            la puissance "normale" pour cette vitesse (compensée batterie)
+     *           + P x erreur              corrige l'écart tout de suite
+     *           + I x somme des erreurs   efface le petit écart qui reste
+     *           + D x variation de l'erreur
+     * erreur = vitesse voulue - vitesse mesurée. Gains en "puissance pour 1000 tr/min" (voir Config).
+     */
+    private static class Pid {
+        private double somme = 0;          // somme des erreurs (tr/min x secondes)
+        private double erreurPrec = 0;
+        private boolean premier = true;
+        private final ElapsedTime chrono = new ElapsedTime();
 
         void reset() {
-            integrale = 0;
-            rpmPrec = Double.NaN;
-            tempsPrec = 0;
-            puissance = 0;
+            somme = 0;
+            premier = true;
+            chrono.reset();
         }
 
-        double calculer(double cible, double rpm) {
-            long maintenant = System.nanoTime();
-            double dt = tempsPrec == 0 ? 0.02 : Math.max(0.001, Math.min(0.1, (maintenant - tempsPrec) / 1e9));
-            tempsPrec = maintenant;
-            double erreur = cible - rpm;
+        double calculer(double consigne, double mesure, double coefBatterie) {
+            double dt = Range.clip(chrono.seconds(), 0.001, 0.1);   // temps depuis la boucle d'avant
+            chrono.reset();
+            double erreur = consigne - mesure;
 
-            // I : seulement près de la consigne (anti-windup), et bornée
-            if (Math.abs(erreur) < Config.SHOOTER_ZONE_INTEGRALE) integrale += erreur * dt;
-            else integrale = 0;
-            if (Reglages.shooterI > 0) {
-                double maxI = Config.SHOOTER_I_MAX * 1000 / Reglages.shooterI;
-                integrale = Math.max(-maxI, Math.min(maxI, integrale));
+            // I travaille seulement PRÈS de la consigne. Sinon la somme gonfle pendant que la roue
+            // lourde change de vitesse, et la roue dépasse ensuite (le 800 -> 2500 tr/min).
+            if (Math.abs(erreur) < Config.SHOOTER_ZONE_I) somme += erreur * dt;
+            else somme = 0;
+            // ... et I n'ajoute jamais plus que SHOOTER_I_MAX de puissance
+            if (Config.SHOOTER_I > 0) {
+                double sommeMax = Config.SHOOTER_I_MAX * 1000 / Config.SHOOTER_I;
+                somme = Range.clip(somme, -sommeMax, sommeMax);
             }
 
-            // D : sur la mesure (pas de coup de boutoir quand on change la consigne)
-            double acceleration = Double.isNaN(rpmPrec) ? 0 : (rpm - rpmPrec) / dt;
-            rpmPrec = rpm;
+            double variation = premier ? 0 : (erreur - erreurPrec) / dt;
+            erreurPrec = erreur;
+            premier = false;
 
-            double f = Reglages.shooterF * cible / 1000 * batterie.coefficient();
-            double p = Reglages.shooterP * erreur / 1000;
-            double i = Reglages.shooterI * integrale / 1000;
-            double d = -Reglages.shooterD * acceleration / 1000;
-            puissance = Math.max(-Config.SHOOTER_FREIN_MAX, Math.min(1, f + p + i + d));
-            return puissance;
+            double f = Config.SHOOTER_F * consigne / 1000 * coefBatterie;
+            double p = Config.SHOOTER_P * erreur / 1000;
+            double i = Config.SHOOTER_I * somme / 1000;
+            double d = Config.SHOOTER_D * variation / 1000;
+
+            // Roue trop rapide (vitesse baissée) : puissance un peu négative = on la freine
+            return Range.clip(f + p + i + d, -Config.SHOOTER_FREIN_MAX, 1);
         }
     }
 }
