@@ -20,6 +20,7 @@ public class Shooter {
 
     private double consigne = Config.SHOOTER_RPM;   // tr/min voulus
     private boolean enMarche = false;
+    private final ElapsedTime chronoMarche = new ElapsedTime();   // depuis quand le shooter tourne
     private double puissance1 = 0, puissance2 = 0;  // affichées sur la Driver Station
 
     Shooter(HardwareMap hardwareMap, Robot robot) {
@@ -39,10 +40,16 @@ public class Shooter {
 
     // ===================== MARCHE / ARRIÈRE / ARRÊT (à appeler à chaque boucle) =====================
     public void tourner() {
+        if (!enMarche) chronoMarche.reset();
         enMarche = true;
         double coefBatterie = Config.TENSION_REFERENCE / robot.tension();
-        puissance1 = pid1.calculer(consigne, rpm1(), coefBatterie);
-        puissance2 = pid2.calculer(consigne, rpm2(), coefBatterie);
+        if (Config.SHOOTER_MODE_RPM) {
+            puissance1 = pid1.calculer(consigne, rpm1(), coefBatterie);
+            puissance2 = pid2.calculer(consigne, rpm2(), coefBatterie);
+        } else {
+            // Mode SECOURS : la puissance "normale" pour cette vitesse, sans mesurer la vitesse
+            puissance1 = puissance2 = Range.clip(Config.SHOOTER_F * consigne / 1000 * coefBatterie, 0, 1);
+        }
         moteur1.setPower(puissance1);
         moteur2.setPower(puissance2);
     }
@@ -72,10 +79,11 @@ public class Shooter {
 
     // Prêt à tirer : en marche et les 2 roues à moins de 5 % de la vitesse voulue
     public boolean pret() {
+        if (!enMarche || consigne <= 0) return false;
+        if (!Config.SHOOTER_MODE_RPM) return chronoMarche.seconds() > 2;   // secours : on ne mesure pas
         double tolerance = consigne * Config.SHOOTER_TOLERANCE;
-        return enMarche && consigne > 0
-                && Math.abs(rpm1() - consigne) <= tolerance
-                && Math.abs(rpm2() - consigne) <= tolerance;
+        return Math.abs(rpm1() - consigne) <= tolerance
+            && Math.abs(rpm2() - consigne) <= tolerance;
     }
 
     /*

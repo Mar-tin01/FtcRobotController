@@ -1,17 +1,14 @@
 package org.firstinspires.ftc.teamcode.robot;
 
-import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
 
-import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
-import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
-
 /*
- * CHALLENGE : LE CARRÉ INFERNAL
+ * CHALLENGE 5 : LE CARRÉ INFERNAL
  * 3 tours d'un couloir de 517 mm, sens horaire, en moins d'1 minute.
+ * Le classement se fait d'abord sur le temps passé HORS du couloir : la précision avant la vitesse.
  *
  * POSE DU ROBOT
  *  - côté SUD, bord AVANT exactement sur la ligne de départ, avant du robot vers l'OUEST
@@ -22,67 +19,69 @@ import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
  * TRAJET : le robot ne tourne JAMAIS sur lui-même (dans un couloir de 517 mm un robot de
  * 457 mm ne peut pas pivoter). Il garde le même cap et se déplace en crabe :
  * avant (ouest) -> droite (nord) -> arrière (est) -> gauche (sud) -> avant...
- * Il vise le coin suivant un peu avant d'arriver au coin (il coupe un peu, sans s'arrêter).
+ * Sur chaque côté il suit la ligne du milieu du couloir, et il freine avant chaque coin.
  *
- * Repère du Pinpoint : départ = (0, 0), X = vers l'avant du robot au départ (ouest),
- * Y = vers la gauche (sud), cap en radians, positif quand le robot tourne vers la gauche.
+ * Repère de l'odométrie : départ = (0, 0), X = vers l'avant du robot au départ (ouest),
+ * Y = vers la gauche (sud).
  */
 @Autonomous(name = "Auto Carre Infernal", group = "Match")
 public class AutoCarreInfernal extends OpMode {
 
-    private Robot robot;
-    private GoBildaPinpointDriver pinpoint;
+    // Le parcours (TestCarre60cm change ces 3 valeurs)
+    protected double cote = Config.CARRE_COTE_MM;
+    protected int nbTours = Config.CARRE_NB_TOURS;
+    protected double vitesseMax = Config.CARRE_VITESSE;
 
+    private Robot robot;
     private double[][] points;       // les points à suivre, {x, y} en mm
-    private int index = 0;           // le point visé
+    private int index = 1;           // le point visé (le point 0 est le départ)
     private boolean fini = false;
     private double tempsFinal = 0;
     private double vitesse = 0;      // vitesse actuelle (accélération douce)
     private final ElapsedTime chronoCourse = new ElapsedTime();
     private final ElapsedTime chronoBoucle = new ElapsedTime();
 
+    // Mesure de précision : plus grand écart entre le robot et la ligne du milieu du couloir
+    private double xMin, xMax, yMin, yMax;
+    private double ecartMax = 0;
+
     @Override
     public void init() {
-        robot = new Robot(hardwareMap);
+        robot = new Robot(hardwareMap);   // remet aussi l'odométrie à 0 (robot immobile !)
 
-        // Pinpoint : position du robot. Remis à 0 ici (robot immobile !)
-        pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, Config.PINPOINT);
-        pinpoint.setOffsets(Config.PINPOINT_OFFSET_X_MM, Config.PINPOINT_OFFSET_Y_MM, DistanceUnit.MM);
-        pinpoint.setEncoderResolution(GoBildaPinpointDriver.GoBildaOdometryPods.goBILDA_4_BAR_POD);
-        pinpoint.setEncoderDirections(GoBildaPinpointDriver.EncoderDirection.FORWARD,
-                GoBildaPinpointDriver.EncoderDirection.FORWARD);
-        pinpoint.resetPosAndIMU();
-
-        // Les 4 coins de la ligne centrale du couloir.
+        // Les 4 coins de la ligne du milieu du couloir.
         // Au départ, le centre du robot est à une demi-longueur de robot derrière la ligne.
-        double c = Config.CARRE_COTE_MM;
         double ligne = Config.CARRE_ROBOT_LONGUEUR_MM / 2;
-        double[] coinSudOuest  = {ligne + c / 2, 0};
-        double[] coinNordOuest = {ligne + c / 2, -c};
-        double[] coinNordEst   = {ligne - c / 2, -c};
-        double[] coinSudEst    = {ligne - c / 2, 0};
+        xMin = ligne - cote / 2;
+        xMax = ligne + cote / 2;
+        yMin = -cote;
+        yMax = 0;
+        double[] coinSudOuest  = {xMax, 0};
+        double[] coinNordOuest = {xMax, -cote};
+        double[] coinNordEst   = {xMin, -cote};
+        double[] coinSudEst    = {xMin, 0};
 
-        // 4 coins par tour, puis le point d'arrivée (un peu après la ligne de départ)
-        int n = Config.CARRE_NB_TOURS;
-        points = new double[n * 4 + 1][];
-        for (int tour = 0; tour < n; tour++) {
-            points[tour * 4]     = coinSudOuest;
-            points[tour * 4 + 1] = coinNordOuest;
-            points[tour * 4 + 2] = coinNordEst;
-            points[tour * 4 + 3] = coinSudEst;
+        // Le départ, 4 coins par tour, puis le point d'arrivée (un peu après la ligne de départ)
+        points = new double[nbTours * 4 + 2][];
+        points[0] = new double[]{0, 0};
+        for (int tour = 0; tour < nbTours; tour++) {
+            points[tour * 4 + 1] = coinSudOuest;
+            points[tour * 4 + 2] = coinNordOuest;
+            points[tour * 4 + 3] = coinNordEst;
+            points[tour * 4 + 4] = coinSudEst;
         }
-        points[n * 4] = new double[]{Config.CARRE_DEPASSEMENT_ARRIVEE_MM, 0};
+        points[nbTours * 4 + 1] = new double[]{Config.CARRE_DEPASSEMENT_ARRIVEE_MM, 0};
     }
 
     @Override
     public void init_loop() {
-        pinpoint.update();
+        robot.mettreAJourOdometrie();
         telemetry.addData("Version", Config.VERSION);
         double v = robot.tension();
         telemetry.addData("Batterie", "%.2f V  %s", v, v < Config.ALERTE_BATTERIE ? "<< CHANGE LA BATTERIE" : "OK");
-        telemetry.addData("Pinpoint", pinpoint.getDeviceStatus());
-        afficherPosition();
-        telemetry.addLine("NE TOUCHE PAS LE ROBOT -> START");
+        telemetry.addData("Odometrie", robot.texteOdometrie());
+        telemetry.addLine(robot.odometrieBranchee() ? "NE TOUCHE PAS LE ROBOT -> START"
+                                                     : "!! SANS PINPOINT LE ROBOT NE BOUGERA PAS !!");
         telemetry.update();
     }
 
@@ -94,25 +93,34 @@ public class AutoCarreInfernal extends OpMode {
 
     @Override
     public void loop() {
-        pinpoint.update();
+        robot.mettreAJourOdometrie();
+
+        // Sans odométrie, le robot ne sait pas où il est : il ne bouge pas
+        if (!robot.odometrieBranchee()) {
+            robot.rouler(0, 0, 0, 1);
+            telemetry.addLine("PINPOINT ABSENT : le robot ne bouge pas (verifie le cable)");
+            telemetry.update();
+            return;
+        }
 
         if (!fini) {
-            boolean dernierPoint = (index == points.length - 1);
-            double rayon = dernierPoint ? 20 : Config.CARRE_RAYON_PASSAGE_MM;
-            boolean arrive = allerVers(points[index][0], points[index][1], rayon);
-            if (arrive && dernierPoint) {
-                fini = true;
-                tempsFinal = chronoCourse.seconds();
-            } else if (arrive) {
+            mesurerEcart();
+            // On suit le côté qui va du point d'avant au point visé
+            if (suivreCote(points[index - 1], points[index])) {
                 index++;
+                if (index == points.length) {
+                    fini = true;
+                    tempsFinal = chronoCourse.seconds();
+                }
             }
         }
         if (fini) robot.rouler(0, 0, 0, 1);
 
-        telemetry.addData("Tour", "%d / %d", Math.min(index / 4 + 1, Config.CARRE_NB_TOURS), Config.CARRE_NB_TOURS);
-        telemetry.addData("Point", "%d / %d", index + 1, points.length);
+        telemetry.addData("Tour", "%d / %d", Math.min((index - 1) / 4 + 1, nbTours), nbTours);
         telemetry.addData("Chrono", "%.1f s %s", fini ? tempsFinal : chronoCourse.seconds(), fini ? "(FINI)" : "");
-        afficherPosition();
+        telemetry.addData("Ecart max", "%.0f mm  %s", ecartMax,
+                ecartMax > Config.CARRE_MARGE_MM ? "<< TROP : baisse CARRE_VITESSE" : "OK");
+        telemetry.addData("Odometrie", robot.texteOdometrie());
         telemetry.update();
     }
 
@@ -122,29 +130,46 @@ public class AutoCarreInfernal extends OpMode {
     }
 
     /*
-     * Fait rouler le robot vers le point (cibleX, cibleY) SANS s'arrêter, en gardant le cap 0.
-     * Renvoie true quand le robot est à moins de "rayon" mm du point.
+     * Fait suivre au robot le côté du couloir qui va de "depart" à "arrivee", en gardant le cap 0.
+     * Renvoie true quand il est arrivé (à moins de CARRE_RAYON_PASSAGE_MM).
+     *  1. Il anticipe : il décide d'après l'endroit où son élan l'emmène dans 0.1 s
+     *     (sinon il freine trop tard et l'élan l'envoie vers le mur).
+     *  2. Vitesse : il accélère doucement, puis freine en approchant du coin.
+     *  3. Direction : il vise un point de la ligne un peu devant lui.
+     *     S'il s'écarte de la ligne, il y revient tout de suite.
      */
-    private boolean allerVers(double cibleX, double cibleY, double rayon) {
-        double x = pinpoint.getPosX(DistanceUnit.MM);
-        double y = pinpoint.getPosY(DistanceUnit.MM);
-        double cap = pinpoint.getHeading(AngleUnit.RADIANS);
+    private boolean suivreCote(double[] depart, double[] arrivee) {
+        // 1. Où sera le robot dans CARRE_ANTICIPATION_S secondes
+        double x = robot.x() + robot.vitesseX() * Config.CARRE_ANTICIPATION_S;
+        double y = robot.y() + robot.vitesseY() * Config.CARRE_ANTICIPATION_S;
 
-        double ecartX = cibleX - x;
-        double ecartY = cibleY - y;
-        double distance = Math.hypot(ecartX, ecartY);
-        if (distance < rayon) return true;
+        // Le côté : sa longueur, sa direction (ux, uy), et ce que le robot en a déjà parcouru
+        double longueur = Math.hypot(arrivee[0] - depart[0], arrivee[1] - depart[1]);
+        double ux = (arrivee[0] - depart[0]) / longueur;
+        double uy = (arrivee[1] - depart[1]) / longueur;
+        double parcouru = (x - depart[0]) * ux + (y - depart[1]) * uy;
+        double reste = longueur - parcouru;
+        if (reste < Config.CARRE_RAYON_PASSAGE_MM) return true;
 
-        // Vitesse : monte doucement jusqu'à CARRE_VITESSE (les roues ne patinent pas)
+        // 2. Vitesse : monte doucement jusqu'à vitesseMax, et redescend à VITESSE_COIN avant le coin
         double dt = Math.min(chronoBoucle.seconds(), 0.1);
         chronoBoucle.reset();
-        vitesse = Math.min(Config.CARRE_VITESSE, vitesse + Config.CARRE_ACCELERATION * dt);
+        double avantFreinage = Range.clip((reste - Config.CARRE_RAYON_PASSAGE_MM) / Config.CARRE_FREINAGE_MM, 0, 1);
+        double vitesseVoulue = Config.CARRE_VITESSE_COIN + (vitesseMax - Config.CARRE_VITESSE_COIN) * avantFreinage;
+        vitesse = Math.min(vitesse + Config.CARRE_ACCELERATION * dt, vitesseVoulue);
 
-        // Direction du point, sur le TERRAIN
+        // 3. Le point visé : sur la ligne, CARRE_VISEE_MM devant le robot (sans dépasser l'arrivée)
+        double s = Math.min(Math.max(parcouru, 0) + Config.CARRE_VISEE_MM, longueur);
+        double ecartX = depart[0] + ux * s - x;
+        double ecartY = depart[1] + uy * s - y;
+        double distance = Math.max(Math.hypot(ecartX, ecartY), 1);
+
+        // Direction du point visé, sur le TERRAIN
         double avantTerrain  = vitesse * ecartX / distance;    // vers +X
         double droiteTerrain = -vitesse * ecartY / distance;   // vers -Y (= la droite)
 
         // La même direction, vue par le ROBOT (s'il a un peu tourné)
+        double cap = robot.cap();
         double avant  = droiteTerrain * Math.sin(-cap) + avantTerrain * Math.cos(-cap);
         double droite = droiteTerrain * Math.cos(-cap) - avantTerrain * Math.sin(-cap);
 
@@ -158,9 +183,20 @@ public class AutoCarreInfernal extends OpMode {
         return false;
     }
 
-    private void afficherPosition() {
-        telemetry.addData("X / Y / cap", "%.0f mm / %.0f mm / %.1f deg",
-                pinpoint.getPosX(DistanceUnit.MM), pinpoint.getPosY(DistanceUnit.MM),
-                pinpoint.getHeading(AngleUnit.DEGREES));
+    // Écart entre le centre du robot et la ligne du milieu du couloir (d'après l'odométrie).
+    // Au-delà de CARRE_MARGE_MM (30 mm), le bord du robot sort du couloir.
+    private void mesurerEcart() {
+        double x = robot.x(), y = robot.y();
+        double ecart;
+        if (x > xMin && x < xMax && y > yMin && y < yMax) {
+            // à l'intérieur du carré : distance au côté le plus proche
+            ecart = Math.min(Math.min(x - xMin, xMax - x), Math.min(y - yMin, yMax - y));
+        } else {
+            // à l'extérieur : distance au carré
+            double dx = Math.max(Math.max(xMin - x, 0), x - xMax);
+            double dy = Math.max(Math.max(yMin - y, 0), y - yMax);
+            ecart = Math.hypot(dx, dy);
+        }
+        ecartMax = Math.max(ecartMax, ecart);
     }
 }

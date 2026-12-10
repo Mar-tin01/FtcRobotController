@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.robot;
 
+import com.qualcomm.hardware.gobilda.GoBildaPinpointDriver;
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
@@ -9,6 +10,10 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
+
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.Pose2D;
 
 /*
  * LE ROBOT : tout le matériel + les actions de base.
@@ -23,12 +28,15 @@ public class Robot {
     // Copilote
     public final Shooter shooter;
     private final CRServo servoTourelle;
-    private double positionTourelle = 0.5;   // 0 = un bout, 0.5 = milieu, 1 = l'autre bout
+    private double positionTourelle = Config.TOURELLE_DEPART;   // 0 = un bout, 0.5 = milieu, 1 = l'autre bout
 
     // Batterie
     private final VoltageSensor capteurBatterie;
     private double tension;
     private final ElapsedTime chronoBatterie = new ElapsedTime();
+
+    // Odométrie : null si le Pinpoint n'est pas branché (le TeleOp marche quand même)
+    private GoBildaPinpointDriver pinpoint;
 
     public Robot(HardwareMap hardwareMap) {
         // Les hubs envoient toutes leurs mesures d'un coup : la boucle va plus vite
@@ -59,6 +67,20 @@ public class Robot {
         servoTourelle = hardwareMap.get(CRServo.class, Config.SERVO_TOURELLE);
         servoTourelle.setDirection(Config.INVERSER_TOURELLE ? DcMotorSimple.Direction.REVERSE : DcMotorSimple.Direction.FORWARD);
         deplacerTourelle(0);
+
+        // Odométrie : le Pinpoint calcule lui-même la position (1500 fois par seconde).
+        // Position remise à 0 et gyroscope calibré : le robot doit être IMMOBILE pendant l'INIT.
+        try {
+            pinpoint = hardwareMap.get(GoBildaPinpointDriver.class, Config.PINPOINT);
+            pinpoint.setOffsets(Config.PINPOINT_OFFSET_X_MM, Config.PINPOINT_OFFSET_Y_MM, DistanceUnit.MM);
+            pinpoint.setEncoderResolution(Config.PINPOINT_TICKS_PAR_MM * Config.ODOMETRIE_CORRECTION, DistanceUnit.MM);
+            pinpoint.setEncoderDirections(
+                    Config.PINPOINT_INVERSER_X ? GoBildaPinpointDriver.EncoderDirection.REVERSED : GoBildaPinpointDriver.EncoderDirection.FORWARD,
+                    Config.PINPOINT_INVERSER_Y ? GoBildaPinpointDriver.EncoderDirection.REVERSED : GoBildaPinpointDriver.EncoderDirection.FORWARD);
+            pinpoint.resetPosAndIMU();
+        } catch (Exception e) {
+            pinpoint = null;
+        }
     }
 
     // Prépare un moteur toujours pareil : arrêté, dans le bon sens, avec frein.
@@ -112,6 +134,31 @@ public class Robot {
 
     public double positionTourelle() {
         return positionTourelle;
+    }
+
+    // ===================== ODOMÉTRIE =====================
+    // À appeler au début de chaque boucle
+    public void mettreAJourOdometrie() {
+        if (pinpoint != null) pinpoint.update();
+    }
+
+    public boolean odometrieBranchee() { return pinpoint != null; }
+
+    // X et Y remis à 0 là où est le robot (le cap ne change pas : on peut le faire en roulant)
+    public void remettreXYaZero() {
+        if (pinpoint != null) pinpoint.setPosition(new Pose2D(DistanceUnit.MM, 0, 0, AngleUnit.RADIANS, cap()));
+    }
+    public double x()   { return pinpoint == null ? 0 : pinpoint.getPosX(DistanceUnit.MM); }   // mm, vers l'avant
+    public double y()   { return pinpoint == null ? 0 : pinpoint.getPosY(DistanceUnit.MM); }   // mm, vers la gauche
+    public double cap() { return pinpoint == null ? 0 : pinpoint.getHeading(AngleUnit.RADIANS); } // > 0 = tourné à gauche
+    public double vitesseX() { return pinpoint == null ? 0 : pinpoint.getVelX(DistanceUnit.MM); }  // mm/s
+    public double vitesseY() { return pinpoint == null ? 0 : pinpoint.getVelY(DistanceUnit.MM); }  // mm/s
+
+    // "X 1203 mm  Y -15 mm  cap 2.1 deg" pour la Driver Station
+    public String texteOdometrie() {
+        if (pinpoint == null) return "PINPOINT ABSENT (verifie le cable et le nom '" + Config.PINPOINT + "')";
+        return String.format("X %.0f mm  Y %.0f mm  cap %.1f deg  (%s)",
+                x(), y(), Math.toDegrees(cap()), pinpoint.getDeviceStatus());
     }
 
     // ===================== BATTERIE =====================

@@ -7,7 +7,7 @@ package org.firstinspires.ftc.teamcode.robot;
 public final class Config {
 
     // Affichée en haut de la Driver Station : prouve que le robot a bien le nouveau code.
-    public static final String VERSION = "v12 - 10/12 - code simple";
+    public static final String VERSION = "v13 - 10/12 - Limelight + odometrie";
 
     // ===================== NOMS DANS LA CONFIG DE LA DRIVER STATION =====================
     public static final String AVANT_GAUCHE   = "frontLeftMotor";
@@ -20,6 +20,7 @@ public final class Config {
     public static final String SHOOTER_2      = "tourelle";       // 2e moteur du SHOOTER (vieux nom)
     public static final String SERVO_TOURELLE = "servoTourelle";
     public static final String PINPOINT       = "pinpoint";
+    public static final String LIMELIGHT      = "limelight";
 
     // ===================== SENS DES MOTEURS (true = inversé) =====================
     public static final boolean INVERSER_AVANT_GAUCHE   = true;
@@ -57,6 +58,9 @@ public final class Config {
     public static final double SHOOTER_RPM_MAX  = 5000;
     public static final double SHOOTER_TOLERANCE = 0.05;   // à 5 % de la cible = "PRET" (les manettes vibrent)
     public static final double SHOOTER_PUISSANCE_ARRIERE = 0.5;  // pour dégager un bourrage
+    // SECOURS : si une roue affiche 0 tr/min alors qu'elle tourne, son encodeur est débranché ou cassé
+    // et le PID l'envoie à fond. Mets false : puissance calculée (F seulement), sans mesurer la vitesse.
+    public static final boolean SHOOTER_MODE_RPM = true;
 
     // PID du shooter : gains en "puissance pour 1000 tr/min".
     // COMMENT RÉGLER (shooter en marche, regarder "Roues shooter" sur la Driver Station) :
@@ -77,19 +81,46 @@ public final class Config {
     public static final double TOURELLE_VITESSE   = 0.4;   // stick à fond : part de la course par seconde
     public static final double TOURELLE_COURBE    = 3.0;   // stick poussé un peu = très lent = précis
     public static final double TOURELLE_PETIT_PAS = 0.005; // un appui sur la croix ← → (environ 1 à 2 degrés)
+    public static final double TOURELLE_DEPART = 0.5;      // position à l'INIT : doit regarder droit devant
     public static final double TOURELLE_MIN = 0.0;         // butées : mets 0.1 et 0.9 si elle force en bout
     public static final double TOURELLE_MAX = 1.0;
 
-    // ===================== AUTONOME : CARRÉ INFERNAL =====================
+    // ===================== VISÉE AUTO (Limelight, code de Nicolas) =====================
+    // La tourelle suit toute seule l'AprilTag de NOTRE alliance (la Limelight est sur la tourelle).
+    // Le copilote reprend la main dès qu'il touche le stick ou la croix. A = visée auto ON / OFF.
+    public static final int TAG_ROUGE_MIN = 30, TAG_ROUGE_MAX = 37;   // numéros des tags : à vérifier
+    public static final int TAG_BLEU_MIN  = 38, TAG_BLEU_MAX  = 45;   // avec ceux du terrain samedi
+    public static final double VISEE_GAIN = 0.01;          // vitesse de la tourelle par degré d'écart au tag
+    public static final double VISEE_VITESSE_MAX = 0.3;    // part de la course par seconde, au plus
+    public static final double VISEE_ZONE_MORTE = 1.0;     // degrés : plus près que ça = "ALIGNE"
+    public static final int    VISEE_SENS = 1;             // mets -1 si la tourelle s'éloigne du tag
+
+    // ===================== ODOMÉTRIE (Pinpoint + 2 roues mortes) =====================
+    // Repère : X = vers l'avant du robot au départ, Y = vers sa gauche, cap positif = tourné à gauche.
+    // Tout est remis à 0 à l'INIT : NE PAS TOUCHER LE ROBOT pendant l'INIT.
     public static final double PINPOINT_OFFSET_X_MM = 9.1;
     public static final double PINPOINT_OFFSET_Y_MM = -1.1;
+    // Pousse le robot à la main vers l'AVANT : X doit augmenter. Vers la GAUCHE : Y doit augmenter.
+    // Sinon mets true pour la roue morte fautive.
+    public static final boolean PINPOINT_INVERSER_X = false;
+    public static final boolean PINPOINT_INVERSER_Y = false;
+    public static final double PINPOINT_TICKS_PAR_MM = 19.89436789;   // roues goBILDA 4-bar (32 mm, 2000 ticks)
+    // Réglage fin des distances : fais rouler le robot de 3 m (mètre ruban) et lis X.
+    // Si X affiche 3030 au lieu de 3000 : mets 3030.0 / 3000.0 ici.
+    public static final double ODOMETRIE_CORRECTION = 1.0;
 
+    // ===================== AUTONOME : CARRÉ INFERNAL =====================
     public static final double CARRE_COTE_MM = 3141;          // côté de la ligne centrale du couloir
     public static final int    CARRE_NB_TOURS = 3;
     public static final double CARRE_ROBOT_LONGUEUR_MM = 457; // avant -> arrière du robot : À MESURER
+    public static final double CARRE_MARGE_MM = 30;           // (couloir 517 - robot 457) / 2 de chaque côté
     public static final double CARRE_VITESSE = 0.6;           // puissance max en ligne droite
     public static final double CARRE_ACCELERATION = 3.0;      // puissance gagnée par seconde (pas de patinage)
-    public static final double CARRE_RAYON_PASSAGE_MM = 100;  // on vise le coin suivant à 100 mm du coin
+    public static final double CARRE_FREINAGE_MM = 200;       // commence à freiner à 200 mm de chaque coin...
+    public static final double CARRE_VITESSE_COIN = 0.12;     // ... pour arriver au coin à cette puissance
+    public static final double CARRE_RAYON_PASSAGE_MM = 20;   // coin atteint à 20 mm près : côté suivant
+    public static final double CARRE_VISEE_MM = 100;          // vise la ligne 100 mm devant lui (revient vite dessus)
+    public static final double CARRE_ANTICIPATION_S = 0.1;    // décide d'après où il sera dans 0.1 s (son élan)
     public static final double CARRE_DEPASSEMENT_ARRIVEE_MM = 120; // on franchit la ligne de 120 mm puis stop
     public static final double CARRE_K_CAP = 2.0;             // correction du cap (le robot ne doit pas tourner)
     public static final double CARRE_ROTATION_MAX = 0.4;
