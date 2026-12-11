@@ -7,7 +7,7 @@ package org.firstinspires.ftc.teamcode.robot;
 public final class Config {
 
     // Affichée en haut de la Driver Station : prouve que le robot a bien le nouveau code.
-    public static final String VERSION = "v15 - 11/12 - servo fleur";
+    public static final String VERSION = "v16 - 11/12 - fleur 0.55 / 0.14";
 
     // ===================== NOMS DANS LA CONFIG DE LA DRIVER STATION =====================
     public static final String AVANT_GAUCHE   = "frontLeftMotor";
@@ -91,8 +91,8 @@ public final class Config {
     // Positions entre 0 et 1 (0 = un bout de la course du servo, 1 = l'autre bout).
     // Pour les trouver : copilote stick droit ↑ ↓, lire "Fleur : 0,62" sur la Driver Station,
     // et recopier ici. Si le servo grésille, il force contre une butée : reviens de 0.05.
-    public static final double FLEUR_HAUT = 0.6;       // croix ↑ du copilote, et position à l'INIT
-    public static final double FLEUR_BAS  = 0.4;       // croix ↓ du copilote
+    public static final double FLEUR_HAUT = 0.55;      // croix ↑ du copilote, et position à l'INIT (mesuré le 11/12)
+    public static final double FLEUR_BAS  = 0.14;      // croix ↓ du copilote (mesuré le 11/12)
     public static final double FLEUR_VITESSE = 0.3;    // stick à fond : part de la course par seconde
 
     // ===================== VISÉE AUTO (Limelight, code de Nicolas) =====================
