@@ -7,7 +7,7 @@ package org.firstinspires.ftc.teamcode.robot;
 public final class Config {
 
     // Affichée en haut de la Driver Station : prouve que le robot a bien le nouveau code.
-    public static final String VERSION = "v13 - 10/12 - Limelight + odometrie";
+    public static final String VERSION = "v14 - 11/12 - shooter et tourelle dans le bon sens";
 
     // ===================== NOMS DANS LA CONFIG DE LA DRIVER STATION =====================
     public static final String AVANT_GAUCHE   = "frontLeftMotor";
@@ -29,11 +29,12 @@ public final class Config {
     public static final boolean INVERSER_ARRIERE_DROIT  = false;
     public static final boolean INVERSER_INTAKE         = false;
     public static final boolean INVERSER_CONVOYEUR      = false;
-    public static final boolean INVERSER_SHOOTER_1      = false;
-    // Les 2 roues du shooter doivent tourner en sens OPPOSÉ.
-    // Si elles tournent dans le même sens : mets true ici.
-    public static final boolean INVERSER_SHOOTER_2      = false;
-    public static final boolean INVERSER_TOURELLE       = false;
+    // Shooter : bumper DROIT du copilote = tir (avec le PID). Si le tir part avec le bumper
+    // GAUCHE, change les 2 lignes. Les 2 roues doivent toujours tourner en sens OPPOSÉ.
+    public static final boolean INVERSER_SHOOTER_1      = true;    // vérifié au robot le 11/12
+    public static final boolean INVERSER_SHOOTER_2      = true;
+    // Tourelle : stick copilote à droite = tourelle vers la droite (vérifié au robot le 11/12)
+    public static final boolean INVERSER_TOURELLE       = true;
 
     // ===================== BATTERIE =====================
     // Tous les moteurs reçoivent puissance x (12 / tension réelle) :
