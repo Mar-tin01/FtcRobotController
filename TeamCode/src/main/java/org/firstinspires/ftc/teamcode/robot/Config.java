@@ -7,7 +7,7 @@ package org.firstinspires.ftc.teamcode.robot;
 public final class Config {
 
     // Affichée en haut de la Driver Station : prouve que le robot a bien le nouveau code.
-    public static final String VERSION = "v14 - 11/12 - shooter et tourelle dans le bon sens";
+    public static final String VERSION = "v15 - 11/12 - servo fleur";
 
     // ===================== NOMS DANS LA CONFIG DE LA DRIVER STATION =====================
     public static final String AVANT_GAUCHE   = "frontLeftMotor";
@@ -21,6 +21,7 @@ public final class Config {
     public static final String SERVO_TOURELLE = "servoTourelle";
     public static final String PINPOINT       = "pinpoint";
     public static final String LIMELIGHT      = "limelight";
+    public static final String FLEUR          = "fleur";          // type "Servo" (pas continu)
 
     // ===================== SENS DES MOTEURS (true = inversé) =====================
     public static final boolean INVERSER_AVANT_GAUCHE   = true;
@@ -85,6 +86,14 @@ public final class Config {
     public static final double TOURELLE_DEPART = 0.5;      // position à l'INIT : doit regarder droit devant
     public static final double TOURELLE_MIN = 0.0;         // butées : mets 0.1 et 0.9 si elle force en bout
     public static final double TOURELLE_MAX = 1.0;
+
+    // ===================== FLEUR (servo qui récupère les fleurs) =====================
+    // Positions entre 0 et 1 (0 = un bout de la course du servo, 1 = l'autre bout).
+    // Pour les trouver : copilote stick droit ↑ ↓, lire "Fleur : 0,62" sur la Driver Station,
+    // et recopier ici. Si le servo grésille, il force contre une butée : reviens de 0.05.
+    public static final double FLEUR_HAUT = 0.6;       // croix ↑ du copilote, et position à l'INIT
+    public static final double FLEUR_BAS  = 0.4;       // croix ↓ du copilote
+    public static final double FLEUR_VITESSE = 0.3;    // stick à fond : part de la course par seconde
 
     // ===================== VISÉE AUTO (Limelight, code de Nicolas) =====================
     // La tourelle suit toute seule l'AprilTag de NOTRE alliance (la Limelight est sur la tourelle).

@@ -7,6 +7,7 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
 import com.qualcomm.robotcore.util.ElapsedTime;
 import com.qualcomm.robotcore.util.Range;
@@ -29,6 +30,8 @@ public class Robot {
     public final Shooter shooter;
     private final CRServo servoTourelle;
     private double positionTourelle = Config.TOURELLE_DEPART;   // 0 = un bout, 0.5 = milieu, 1 = l'autre bout
+    private Servo servoFleur;                                   // null si "fleur" n'est pas dans la config
+    private double positionFleur = Config.FLEUR_HAUT;
 
     // Batterie
     private final VoltageSensor capteurBatterie;
@@ -67,6 +70,14 @@ public class Robot {
         servoTourelle = hardwareMap.get(CRServo.class, Config.SERVO_TOURELLE);
         servoTourelle.setDirection(Config.INVERSER_TOURELLE ? DcMotorSimple.Direction.REVERSE : DcMotorSimple.Direction.FORWARD);
         deplacerTourelle(0);
+
+        // Fleur : servo à position, va en position haute dès l'INIT (robot replié au départ)
+        try {
+            servoFleur = hardwareMap.get(Servo.class, Config.FLEUR);
+            servoFleur.setPosition(positionFleur);
+        } catch (Exception e) {
+            servoFleur = null;
+        }
 
         // Odométrie : le Pinpoint calcule lui-même la position (1500 fois par seconde).
         // Position remise à 0 et gyroscope calibré : le robot doit être IMMOBILE pendant l'INIT.
@@ -135,6 +146,16 @@ public class Robot {
     public double positionTourelle() {
         return positionTourelle;
     }
+
+    // ===================== FLEUR =====================
+    // Envoie la fleur à une position (entre 0 et 1)
+    public void fleurEn(double position) {
+        positionFleur = Range.clip(position, 0, 1);
+        if (servoFleur != null) servoFleur.setPosition(positionFleur);
+    }
+
+    public double positionFleur() { return positionFleur; }
+    public boolean fleurBranchee() { return servoFleur != null; }
 
     // ===================== ODOMÉTRIE =====================
     // À appeler au début de chaque boucle

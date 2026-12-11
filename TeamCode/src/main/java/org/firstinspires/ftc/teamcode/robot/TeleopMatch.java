@@ -33,6 +33,10 @@ import com.qualcomm.robotcore.util.Range;
  *   stick gauche ← →         le copilote reprend la main (poussé un peu = lent et précis)
  *   croix ← →                tourelle d'un tout petit pas (réglage fin)
  *   A                        visée auto ON / OFF
+ *
+ * FLEUR (copilote)
+ *   croix ↑ / croix ↓        position haute / basse
+ *   stick droit ↑ ↓          à la main (pour trouver les positions : voir Config)
  */
 public abstract class TeleopMatch extends OpMode {
 
@@ -65,6 +69,7 @@ public abstract class TeleopMatch extends OpMode {
         telemetry.addData("Limelight", vision.branchee() ? "OK" : "ABSENTE : la tourelle sera manuelle");
         telemetry.addData("Visee auto", viseeAuto ? "ON (A pour couper)" : "OFF (A pour la remettre)");
         telemetry.addData("Odometrie", robot.texteOdometrie());
+        telemetry.addData("Fleur", robot.fleurBranchee() ? "OK (haute)" : "ABSENTE : verifie le nom 'fleur' dans la config");
         telemetry.addLine("Ne touche pas le robot pendant l'INIT. Pret : START");
         telemetry.update();
     }
@@ -150,6 +155,13 @@ public abstract class TeleopMatch extends OpMode {
         }
         robot.deplacerTourelle(decalage);
 
+        // ===================== COPILOTE : FLEUR =====================
+        if (gamepad2.dpadUpWasPressed())   robot.fleurEn(Config.FLEUR_HAUT);
+        if (gamepad2.dpadDownWasPressed()) robot.fleurEn(Config.FLEUR_BAS);
+        // Stick droit ↑ ↓ : à la main (doux au centre, comme la tourelle)
+        double stickFleur = courbe(-gamepad2.right_stick_y, Config.TOURELLE_COURBE);
+        if (stickFleur != 0) robot.fleurEn(robot.positionFleur() + stickFleur * Config.FLEUR_VITESSE * dt);
+
         // ===================== DRIVER STATION =====================
         String etatShooter = !gamepad2.right_bumper ? "arret" : (pret ? "PRET" : "monte en vitesse");
         telemetry.addData("Version", Config.VERSION);
@@ -158,6 +170,8 @@ public abstract class TeleopMatch extends OpMode {
         telemetry.addData("Roues shooter", "%.0f / %.0f tr/min   puissance %.2f / %.2f",
                 robot.shooter.rpm1(), robot.shooter.rpm2(), robot.shooter.puissance1(), robot.shooter.puissance2());
         telemetry.addData("Tourelle", "%.3f  %s", robot.positionTourelle(), modeTourelle);
+        telemetry.addData("Fleur", robot.fleurBranchee() ? String.format("%.2f  (croix haut / bas, stick droit = a la main)", robot.positionFleur())
+                                                         : "ABSENTE : verifie le nom 'fleur' dans la config");
         telemetry.addData("Odometrie", robot.texteOdometrie());
         telemetry.addData("Pilotage", "%s%s", pilotageTerrain ? "TERRAIN (B pour revenir)" : "ROBOT",
                 gamepad1.a ? " + PRECISION" : "");
