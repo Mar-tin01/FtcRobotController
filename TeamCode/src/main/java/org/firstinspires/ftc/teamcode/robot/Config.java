@@ -1,13 +1,36 @@
 package org.firstinspires.ftc.teamcode.robot;
 
 /*
- * TOUS LES RÉGLAGES DU ROBOT SONT ICI.
+ * TOUS LES RÉGLAGES DU ROBOT SONT ICI. Pas besoin d'ouvrir les autres fichiers.
  * Après une modif : change VERSION, puis ▶ Run dans Android Studio.
+ *
+ * ========================= SI ÇA BUGUE : QUOI CHANGER =========================
+ *  Erreur rouge avec un nom au lancement   -> ce nom manque dans la config de la Driver Station
+ *                                             (ou l'appareil est débranché) : voir les NOMS plus bas
+ *  "CHANGE LA BATTERIE"                    -> changer de batterie (moins de 11,5 V)
+ *  Une roue de la base tourne à l'envers   -> INVERSER_AVANT_GAUCHE, INVERSER_AVANT_DROIT...
+ *  Intake ou convoyeur à l'envers          -> INVERSER_INTAKE / INVERSER_CONVOYEUR
+ *  Le tir part avec le bumper GAUCHE       -> INVERSER_SHOOTER_1 et INVERSER_SHOOTER_2 (les deux)
+ *  Une roue du shooter affiche 0 tr/min    -> encodeur cassé : SHOOTER_MODE_RPM = false
+ *  Le shooter n'est jamais "PRET"          -> baisser SHOOTER_RPM, ou SHOOTER_TOLERANCE = 0.08
+ *  Garder une vitesse de tir               -> l'écrire dans SHOOTER_RPM (sinon elle repart de 1800)
+ *  Tourelle : stick inversé                -> INVERSER_TOURELLE
+ *  Tourelle pas droite à l'INIT            -> TOURELLE_DEPART (lire la ligne "Tourelle" quand elle est droite)
+ *  Tourelle ou fleur qui grésille en bout  -> le servo force : reculer de 0.05 TOURELLE_MIN / TOURELLE_MAX
+ *                                             ou FLEUR_HAUT / FLEUR_BAS
+ *  "Fleur : ABSENTE"                       -> config de la Driver Station : type "Servo", nom "fleur"
+ *  Fleur : le nombre change, rien ne bouge -> branchement : bon port, bon hub, fil noir côté "-"
+ *  "PINPOINT ABSENT"                       -> câble ou nom "pinpoint" (l'auto ne bouge pas, le TeleOp marche)
+ *  X ou Y de l'odométrie à l'envers        -> PINPOINT_INVERSER_X / PINPOINT_INVERSER_Y
+ *  Distances fausses (3030 au lieu de 3000)-> ODOMETRIE_CORRECTION = 3030.0 / 3000.0
+ *  Carré : "Ecart max TROP", sort du couloir -> baisser CARRE_VITESSE (0.5)
+ *  Carré : dépasse les coins vers le mur   -> CARRE_ANTICIPATION_S = 0.15 (s'arrête avant les coins : 0.05)
+ *  "Limelight : ABSENTE"                   -> normal, elle est débranchée : la tourelle est à la main
  */
 public final class Config {
 
     // Affichée en haut de la Driver Station : prouve que le robot a bien le nouveau code.
-    public static final String VERSION = "v16 - 11/12 - fleur 0.55 / 0.14";
+    public static final String VERSION = "v17 - 11/12 - guide de depannage";
 
     // ===================== NOMS DANS LA CONFIG DE LA DRIVER STATION =====================
     public static final String AVANT_GAUCHE   = "frontLeftMotor";
