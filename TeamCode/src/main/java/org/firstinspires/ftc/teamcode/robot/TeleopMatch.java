@@ -11,7 +11,7 @@ import com.qualcomm.robotcore.util.Range;
  * PILOTE (manette 1)
  *   stick droit              avancer / reculer / crabe
  *   stick gauche ← →         tourner
- *   A (maintenu)             mode précision (lent)
+ *   A                        mode LENT ON / OFF (1 appui = lent, 1 appui = normal, la manette vibre)
  *   gâchette droite          intake avale
  *   gâchette gauche          intake rejette
  *   bumper droit             convoyeur vers le shooter
@@ -49,6 +49,7 @@ public abstract class TeleopMatch extends OpMode {
     private boolean etaitPret = false;
     private boolean viseeAuto = true;
     private boolean pilotageTerrain = false;   // B pilote
+    private boolean modeLent = false;          // A pilote
     private double capDevant = 0;              // Y pilote : le cap qui compte comme "devant"
 
     @Override
@@ -90,7 +91,12 @@ public abstract class TeleopMatch extends OpMode {
         avant    = lisser(avant,    -courbe(gamepad1.right_stick_y, Config.COURBE));
         droite   = lisser(droite,    courbe(gamepad1.right_stick_x, Config.COURBE));
         rotation = lisser(rotation,  courbe(gamepad1.left_stick_x,  Config.COURBE));
-        double vitesseMax = gamepad1.a ? Config.VITESSE_PRECISION : 1.0;
+        // A : mode lent ON / OFF. Pas besoin de tenir A (le pouce droit est sur le stick droit).
+        if (gamepad1.aWasPressed()) {
+            modeLent = !modeLent;
+            gamepad1.rumble(200);   // le pilote sent qu'il a changé de mode
+        }
+        double vitesseMax = modeLent ? Config.VITESSE_PRECISION : 1.0;
 
         // B : pilotage terrain ON / OFF (il faut le Pinpoint). Y : "devant = ici" + X / Y à 0.
         if (gamepad1.bWasPressed() && robot.odometrieBranchee()) pilotageTerrain = !pilotageTerrain;
@@ -174,7 +180,7 @@ public abstract class TeleopMatch extends OpMode {
                                                          : "ABSENTE : verifie le nom 'fleur' dans la config");
         telemetry.addData("Odometrie", robot.texteOdometrie());
         telemetry.addData("Pilotage", "%s%s", pilotageTerrain ? "TERRAIN (B pour revenir)" : "ROBOT",
-                gamepad1.a ? " + PRECISION" : "");
+                modeLent ? " + LENT (A pour revenir)" : "");
         telemetry.update();
     }
 
