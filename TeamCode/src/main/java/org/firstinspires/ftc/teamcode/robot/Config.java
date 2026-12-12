@@ -26,11 +26,13 @@ package org.firstinspires.ftc.teamcode.robot;
  *  Carré : "Ecart max TROP", sort du couloir -> baisser CARRE_VITESSE (0.5)
  *  Carré : dépasse les coins vers le mur   -> CARRE_ANTICIPATION_S = 0.15 (s'arrête avant les coins : 0.05)
  *  "Limelight : ABSENTE"                   -> normal, elle est débranchée : la tourelle est à la main
+ *  Auto Points : changer le trajet         -> AUTO_POSITIONS (une ligne par point : X, Y, rotation)
+ *  Auto Points : trop rapide / imprécis    -> baisser AUTO_VITESSE (ex. 0.3)
  */
 public final class Config {
 
     // Affichée en haut de la Driver Station : prouve que le robot a bien le nouveau code.
-    public static final String VERSION = "v19 - 12/12 - lent 10% sans rotation";
+    public static final String VERSION = "v20 - 12/12 - Auto Points";
 
     // ===================== NOMS DANS LA CONFIG DE LA DRIVER STATION =====================
     public static final String AVANT_GAUCHE   = "frontLeftMotor";
@@ -144,6 +146,24 @@ public final class Config {
     // Réglage fin des distances : fais rouler le robot de 3 m (mètre ruban) et lis X.
     // Si X affiche 3030 au lieu de 3000 : mets 3030.0 / 3000.0 ici.
     public static final double ODOMETRIE_CORRECTION = 1.0;
+
+    // ===================== AUTONOME "Auto Points" =====================
+    // Le robot va à ces positions, l'une après l'autre : {X en mm, Y en mm, rotation en degrés}.
+    // Départ = (0, 0, 0) : là où est le robot à l'INIT (ne pas le toucher pendant l'INIT).
+    // X = vers l'avant du robot au départ. Y = vers sa GAUCHE (Y négatif = vers sa droite).
+    // Rotation positive = tourné vers la gauche. Rotation 0 partout = il ne tourne jamais :
+    // il avance, recule ou crabe. Ajoute, enlève ou change des lignes (virgule à la fin de chaque ligne).
+    public static final double[][] AUTO_POSITIONS = {
+            {2900,     0, 0},
+            {2900, -2900, 0},
+            {   0, -2900, 0},
+            {   0,     0, 0},
+    };
+    public static final int    AUTO_NB_TOURS = 1;         // 3 = refait toute la liste 3 fois
+    public static final double AUTO_VITESSE = 0.5;        // puissance max entre deux points
+    public static final double AUTO_VITESSE_MIN = 0.08;   // puissance en arrivant sur un point
+    public static final double AUTO_RALENTIR_MM = 300;    // commence à ralentir à 300 mm du point
+    public static final double AUTO_TOLERANCE_MM = 25;    // point atteint à 25 mm près
 
     // ===================== AUTONOME : CARRÉ INFERNAL =====================
     public static final double CARRE_COTE_MM = 3141;          // côté de la ligne centrale du couloir
