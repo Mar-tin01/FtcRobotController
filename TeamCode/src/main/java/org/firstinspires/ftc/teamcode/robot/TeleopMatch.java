@@ -12,6 +12,7 @@ import com.qualcomm.robotcore.util.Range;
  *   stick droit              avancer / reculer / crabe
  *   stick gauche ← →         tourner
  *   A                        mode LENT ON / OFF (1 appui = lent, 1 appui = normal, la manette vibre)
+ *                            En lent : pas de rotation, et AVANCER ou CRABE, jamais en biais.
  *   gâchette droite          intake avale
  *   gâchette gauche          intake rejette
  *   bumper droit             convoyeur vers le shooter
@@ -98,6 +99,16 @@ public abstract class TeleopMatch extends OpMode {
         }
         double vitesseMax = modeLent ? Config.VITESSE_PRECISION : 1.0;
 
+        // Mode lent : pas de rotation, et une seule direction à la fois : AVANCER ou CRABE,
+        // celle où le stick droit est le plus poussé. Le robot ne part jamais en biais.
+        double a = avant, d = droite, r = rotation;
+        String direction = "";
+        if (modeLent) {
+            r = 0;
+            if (Math.abs(a) >= Math.abs(d)) { d = 0; direction = (a != 0) ? " : AVANCE" : ""; }
+            else                            { a = 0; direction = " : CRABE"; }
+        }
+
         // B : pilotage terrain ON / OFF (il faut le Pinpoint). Y : "devant = ici" + X / Y à 0.
         if (gamepad1.bWasPressed() && robot.odometrieBranchee()) pilotageTerrain = !pilotageTerrain;
         if (gamepad1.yWasPressed()) {
@@ -108,11 +119,11 @@ public abstract class TeleopMatch extends OpMode {
         if (pilotageTerrain) {
             // Le stick est "vu du terrain" : on le tourne de l'angle du robot
             double angle = robot.cap() - capDevant;
-            double avantRobot  = avant * Math.cos(angle) - droite * Math.sin(angle);
-            double droiteRobot = droite * Math.cos(angle) + avant * Math.sin(angle);
-            robot.rouler(avantRobot, droiteRobot, rotation, vitesseMax);
+            double avantRobot  = a * Math.cos(angle) - d * Math.sin(angle);
+            double droiteRobot = d * Math.cos(angle) + a * Math.sin(angle);
+            robot.rouler(avantRobot, droiteRobot, r, vitesseMax);
         } else {
-            robot.rouler(avant, droite, rotation, vitesseMax);
+            robot.rouler(a, d, r, vitesseMax);
         }
 
         robot.intake(gamepad1.right_trigger - gamepad1.left_trigger);
@@ -180,7 +191,7 @@ public abstract class TeleopMatch extends OpMode {
                                                          : "ABSENTE : verifie le nom 'fleur' dans la config");
         telemetry.addData("Odometrie", robot.texteOdometrie());
         telemetry.addData("Pilotage", "%s%s", pilotageTerrain ? "TERRAIN (B pour revenir)" : "ROBOT",
-                modeLent ? " + LENT (A pour revenir)" : "");
+                modeLent ? " + LENT" + direction + " (A pour revenir)" : "");
         telemetry.update();
     }
 

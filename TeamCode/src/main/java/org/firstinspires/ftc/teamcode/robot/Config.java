@@ -30,7 +30,7 @@ package org.firstinspires.ftc.teamcode.robot;
 public final class Config {
 
     // Affichée en haut de la Driver Station : prouve que le robot a bien le nouveau code.
-    public static final String VERSION = "v18 - 12/12 - mode lent A = ON/OFF";
+    public static final String VERSION = "v19 - 12/12 - lent 10% sans rotation";
 
     // ===================== NOMS DANS LA CONFIG DE LA DRIVER STATION =====================
     public static final String AVANT_GAUCHE   = "frontLeftMotor";
@@ -68,9 +68,10 @@ public final class Config {
 
     // ===================== PILOTE =====================
     public static final double VITESSE_MAX_BASE  = 1.0;    // TOUT le robot : 1 = 100 %, 0.5 = moitié moins vite
-    // Mode LENT (A du pilote : 1 appui = lent, 1 appui = normal) : 0.2 = 20 % de la vitesse.
-    // Plus petit = encore plus doux (ex. 0.1). Si le robot ne bouge plus du tout en lent : remonte.
-    public static final double VITESSE_PRECISION = 0.2;
+    // Mode LENT (A du pilote : 1 appui = lent, 1 appui = normal) : 0.1 = 10 % de la vitesse.
+    // En lent : pas de rotation, et AVANCER ou CRABE (jamais en biais).
+    // Plus petit = encore plus doux (ex. 0.07). Si le robot ne bouge plus du tout en lent : remonte.
+    public static final double VITESSE_PRECISION = 0.1;
     public static final double ZONE_MORTE = 0.05;          // joystick : en dessous, on considère 0
     public static final double COURBE     = 4.0;           // 1 = linéaire, plus grand = plus doux au centre
     public static final double LISSAGE    = 0.85;          // 1 = pas de lissage, plus petit = plus mou
